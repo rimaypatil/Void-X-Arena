@@ -31,7 +31,14 @@ export const StartupSplash: React.FC = () => {
       return;
     }
 
-    // 1. Session check: Run only once on initial cold app start inside native APK
+    // Always dismiss native Android splash container immediately on native app load
+    try {
+      SplashScreen.hide().catch(() => {});
+    } catch {
+      // Silently ignore if plugin call fails
+    }
+
+    // 1. Session check: Run web splash animation only once on cold app start
     try {
       if (window.sessionStorage) {
         const hasPlayed = sessionStorage.getItem('vxa_splash_shown');
