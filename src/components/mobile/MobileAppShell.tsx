@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { WifiOff, AlertCircle, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
+import { App as CapacitorApp } from '@capacitor/app';
 import { StartupSplash } from '@/components/ui/StartupSplash';
 import { getApiUrl } from '@/lib/api/config';
 
@@ -46,7 +47,6 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
   }, []);
 
   // 3. Authoritative Deep Link & Payment Callback Handler
-  // NEVER trusts client/deep link to directly mark payment success: always calls backend /verify
   const handleVerifyOrderId = useCallback(
     async (orderId: string) => {
       if (!orderId || verifyingPayment) return;
@@ -95,67 +95,60 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
     }
   }, [searchParams, handleVerifyOrderId, verificationResult, verifyingPayment]);
 
-  // 4. Capacitor App Deep Link Listener (if running inside native Android wrapper)
+  // 4. Native Capacitor App Listener (Hardware & Gesture Back Button Handler)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Check if Capacitor native bridge is present
-    const capacitorApp = (window as any)?.Capacitor?.Plugins?.App;
-    if (capacitorApp && typeof capacitorApp.addListener === 'function') {
-      const urlListener = capacitorApp.addListener('appUrlOpen', (data: { url: string }) => {
-        try {
-          const url = new URL(data.url);
-          // Handle voidxarena://payment-callback?order_id=...
-          if (url.protocol === 'voidxarena:' || url.pathname.includes('payment-callback')) {
-            const orderId = url.searchParams.get('order_id') || url.searchParams.get('orderId');
-            if (orderId) {
-              handleVerifyOrderId(orderId);
-            }
-          }
-        } catch {
-          // Fallback parsing for non-standard URI schemes
-          const match = data.url.match(/order_id=([a-zA-Z0-9_-]+)/);
-          if (match && match[1]) {
-            handleVerifyOrderId(match[1]);
+    let urlListenerHandle: any = null;
+    let backListenerHandle: any = null;
+
+    CapacitorApp.addListener('appUrlOpen', (data: { url: string }) => {
+      try {
+        const url = new URL(data.url);
+        if (url.protocol === 'voidxarena:' || url.pathname.includes('payment-callback')) {
+          const orderId = url.searchParams.get('order_id') || url.searchParams.get('orderId');
+          if (orderId) {
+            handleVerifyOrderId(orderId);
           }
         }
-      });
-
-      // Hardware Back Button Navigation Handler
-      const backListener = capacitorApp.addListener('backButton', ({ canGoBack }: { canGoBack: boolean }) => {
-        if (typeof window === 'undefined') return;
-
-        const pathname = window.location.pathname;
-        const search = window.location.search;
-        const params = new URLSearchParams(search);
-
-        // 1. If currently inside a category view on /arena (e.g. /arena?category=BR_SOLO)
-        if (pathname === '/arena' && params.has('category')) {
-          router.push('/arena');
-          return;
+      } catch {
+        const match = data.url.match(/order_id=([a-zA-Z0-9_-]+)/);
+        if (match && match[1]) {
+          handleVerifyOrderId(match[1]);
         }
+      }
+    }).then((handle) => {
+      urlListenerHandle = handle;
+    });
 
-        // 2. If on another screen with navigation history
-        if (canGoBack && window.history.length > 1) {
-          window.history.back();
-        } else if (pathname !== '/arena' && pathname !== '/') {
-          // Return to main matches home screen if on a sub-screen without history
-          router.push('/arena');
-        } else {
-          // 3. At root level (/arena without category selected): Minimize or exit app cleanly
-          if (typeof capacitorApp.minimizeApp === 'function') {
-            capacitorApp.minimizeApp();
-          } else if (typeof capacitorApp.exitApp === 'function') {
-            capacitorApp.exitApp();
-          }
-        }
-      });
+    CapacitorApp.addListener('backButton', (data: { canGoBack: boolean }) => {
+      const pathname = window.location.pathname;
+      const search = window.location.search;
+      const params = new URLSearchParams(search);
+      const historyLength = window.history.length;
 
-      return () => {
-        urlListener.remove();
-        backListener.remove();
-      };
-    }
+      // 1. If currently inside a category view on /arena (e.g. /arena?category=BR_SOLO)
+      if (pathname === '/arena' && params.has('category')) {
+        router.push('/arena');
+        return;
+      }
+
+      // 2. If on another screen with navigation history
+      if (data.canGoBack && historyLength > 1) {
+        window.history.back();
+      } else if (pathname !== '/arena' && pathname !== '/') {
+        router.push('/arena');
+      } else {
+        CapacitorApp.minimizeApp().catch(() => {});
+      }
+    }).then((handle) => {
+      backListenerHandle = handle;
+    });
+
+    return () => {
+      if (urlListenerHandle) urlListenerHandle.remove();
+      if (backListenerHandle) backListenerHandle.remove();
+    };
   }, [handleVerifyOrderId, router]);
 
   return (

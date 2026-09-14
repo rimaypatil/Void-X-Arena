@@ -20,7 +20,13 @@ try {
 
 // 2. Gradle build with JAVA_HOME
 console.log('[2/2] Running gradlew assembleDebug...');
-const javaHome = 'C:\\Program Files\\Android\\Android Studio\\jbr';
+const candidateJdks = [
+  'C:\\Program Files\\Microsoft\\jdk-17.0.20.101-hotspot',
+  'C:\\Program Files\\Android\\Android Studio\\jbr',
+  'C:\\Program Files\\Java\\jdk-17',
+];
+const javaHome = candidateJdks.find((p) => fs.existsSync(p)) || process.env.JAVA_HOME;
+console.log(`Using JDK: ${javaHome}`);
 const env = { ...process.env, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, 'bin')};${process.env.PATH}` };
 
 try {
