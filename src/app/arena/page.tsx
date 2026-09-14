@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Flame, Swords, Trophy, Users, Clock, AlertCircle, RefreshCw, ChevronRight, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { HeroCarousel } from '@/components/arena/HeroCarousel';
@@ -129,12 +130,26 @@ const MATCH_CATEGORIES: MatchCategoryConfig[] = [
 
 type StatusFilterType = 'ONGOING' | 'UPCOMING' | 'COMPLETED';
 
-export default function ArenaMatchesPage() {
+function ArenaMatchesContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [matches, setMatches] = useState<MatchItem[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<MatchCategoryConfig | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilterType>('UPCOMING');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Derive active category from URL search params (?category=BR_SOLO)
+  const categoryParam = searchParams.get('category');
+  const selectedCategory = MATCH_CATEGORIES.find((c) => c.id === categoryParam) || null;
+
+  const handleSelectCategory = (cat: MatchCategoryConfig) => {
+    router.push(`/arena?category=${cat.id}`);
+  };
+
+  const handleBackToMatches = () => {
+    router.push('/arena');
+  };
 
   const fetchMatches = async () => {
     setLoading(true);
@@ -202,7 +217,7 @@ export default function ArenaMatchesPage() {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedCategory(cat)}
+                  onClick={() => handleSelectCategory(cat)}
                   className="group relative aspect-[4/3.2] rounded-xl overflow-hidden text-left transition-all duration-200 focus:outline-none border border-void-750/90 bg-void-850 hover:border-purple-brand hover:scale-[1.02] active:scale-[0.98] shadow-card-dark"
                   aria-label={`Open category ${cat.name}`}
                 >
@@ -254,7 +269,7 @@ export default function ArenaMatchesPage() {
           <div className="flex items-center justify-between bg-void-900/90 p-2.5 rounded-xl border border-void-750 backdrop-blur-md">
             <button
               type="button"
-              onClick={() => setSelectedCategory(null)}
+              onClick={handleBackToMatches}
               className="flex items-center gap-1.5 text-xs font-display font-extrabold text-void-300 hover:text-white transition-colors py-1 px-2.5 rounded-lg bg-void-800 border border-void-700 active:scale-95"
             >
               <ArrowLeft className="w-4 h-4 text-purple-bright" />
@@ -537,3 +552,18 @@ export default function ArenaMatchesPage() {
     </div>
   );
 }
+
+export default function ArenaMatchesPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-void-300 font-display uppercase animate-pulse">
+          Loading Arena Fixtures...
+        </div>
+      }
+    >
+      <ArenaMatchesContent />
+    </React.Suspense>
+  );
+}
+

@@ -123,10 +123,31 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
 
       // Hardware Back Button Navigation Handler
       const backListener = capacitorApp.addListener('backButton', ({ canGoBack }: { canGoBack: boolean }) => {
-        if (canGoBack) {
+        if (typeof window === 'undefined') return;
+
+        const pathname = window.location.pathname;
+        const search = window.location.search;
+        const params = new URLSearchParams(search);
+
+        // 1. If currently inside a category view on /arena (e.g. /arena?category=BR_SOLO)
+        if (pathname === '/arena' && params.has('category')) {
+          router.push('/arena');
+          return;
+        }
+
+        // 2. If on another screen with navigation history
+        if (canGoBack && window.history.length > 1) {
           window.history.back();
+        } else if (pathname !== '/arena' && pathname !== '/') {
+          // Return to main matches home screen if on a sub-screen without history
+          router.push('/arena');
         } else {
-          // Root level: ignore or minimize app
+          // 3. At root level (/arena without category selected): Minimize or exit app cleanly
+          if (typeof capacitorApp.minimizeApp === 'function') {
+            capacitorApp.minimizeApp();
+          } else if (typeof capacitorApp.exitApp === 'function') {
+            capacitorApp.exitApp();
+          }
         }
       });
 
@@ -135,7 +156,7 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
         backListener.remove();
       };
     }
-  }, [handleVerifyOrderId]);
+  }, [handleVerifyOrderId, router]);
 
   return (
     <>
