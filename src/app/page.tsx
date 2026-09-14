@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Hero } from '@/components/sections/Hero';
 import { FreeFireArena } from '@/components/sections/FreeFireArena';
@@ -15,6 +16,33 @@ import { ContactSection } from '@/components/sections/ContactSection';
 import { Footer } from '@/components/layout/Footer';
 
 export default function HomePage() {
+  const router = useRouter();
+  const [isCapacitorApp, setIsCapacitorApp] = useState<boolean>(false);
+  const [checking, setChecking] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const cap = (window as any)?.Capacitor;
+      const isNative = !!(
+        cap?.isNativePlatform?.() ||
+        cap ||
+        (window.location.protocol === 'file:' || (window.location.origin.includes('localhost') && !window.location.port))
+      );
+
+      if (isNative) {
+        setIsCapacitorApp(true);
+        router.replace('/arena');
+      } else {
+        setChecking(false);
+      }
+    }
+  }, [router]);
+
+  // Prevent flash of landing website inside the native mobile APK
+  if (checking || isCapacitorApp) {
+    return <div className="min-h-screen bg-void-950" />;
+  }
+
   return (
     <main className="min-h-screen bg-void-900 text-void-100 flex flex-col relative overflow-hidden">
       {/* Sticky Header */}
@@ -39,3 +67,4 @@ export default function HomePage() {
     </main>
   );
 }
+

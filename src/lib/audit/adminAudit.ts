@@ -24,6 +24,7 @@ export type AdminAuditEvent =
   | 'BANNER_UPDATED'
   | 'BANNER_DELETED'
   | 'SETTINGS_UPDATED'
+  | 'FEATURED_MATCH_UPDATE'
   | 'REFUND_PROCESSED';
 
 export class AdminAuditService {

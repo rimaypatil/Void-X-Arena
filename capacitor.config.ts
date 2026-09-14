@@ -18,8 +18,8 @@ const config: CapacitorConfig = {
   appName: 'Void X Arena',
   webDir: 'out',
   server: {
-    androidScheme: 'https',
-    cleartext: false,
+    androidScheme: 'http',
+    cleartext: true,
     ...(isLiveReload
       ? {
           url: process.env.CAPACITOR_SERVER_URL || 'http://10.0.2.2:3000',

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getApiUrl } from '@/lib/api/config';
 import {
   Trophy,
   Award,
@@ -71,7 +72,7 @@ export default function ArenaResultsPage() {
     setError(null);
     try {
       if (viewMode === 'MATCHES') {
-        const res = await fetch('/api/v1/matches?status=RESULTED');
+        const res = await fetch(getApiUrl('/api/v1/matches?status=RESULTED'));
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
           setMatches(json.data);
@@ -79,7 +80,7 @@ export default function ArenaResultsPage() {
           setError(json.error?.message || 'Failed to load resulted matches.');
         }
       } else {
-        const res = await fetch(`/api/v1/leaderboard?sortBy=${sortBy}`);
+        const res = await fetch(getApiUrl(`/api/v1/leaderboard?sortBy=${sortBy}`));
         const json = await res.json();
         if (json.success && Array.isArray(json.data?.entries)) {
           setLeaderboard(json.data.entries);

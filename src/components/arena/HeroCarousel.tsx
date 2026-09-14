@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Flame } from 'lucide-react';
+import { getApiUrl } from '@/lib/api/config';
 
 export interface BannerItem {
   id: string;
@@ -97,7 +98,7 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
   // Fetch active banners from public API
   const fetchBanners = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/banners');
+      const res = await fetch(getApiUrl('/api/v1/banners'));
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {

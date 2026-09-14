@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Flame, Swords, Trophy, Users, Clock, AlertCircle, RefreshCw, ChevronRight, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { HeroCarousel } from '@/components/arena/HeroCarousel';
+import { FeaturedTournamentSection } from '@/components/arena/FeaturedTournamentSection';
 import { getApiUrl } from '@/lib/api/config';
 
 interface MatchItem {
@@ -238,6 +239,9 @@ export default function ArenaMatchesPage() {
               ))}
             </div>
           </div>
+
+          {/* Featured Admin-Controlled Promotional Tournament Section */}
+          <FeaturedTournamentSection />
         </>
       )}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getApiUrl } from '@/lib/api/config';
 import Link from 'next/link';
 import {
   User as UserIcon,
@@ -42,7 +43,7 @@ export default function ArenaProfilePage() {
 
     const fetchStats = async () => {
       try {
-        const res = await fetch('/api/v1/users/me/statistics', {
+        const res = await fetch(getApiUrl('/api/v1/users/me/statistics'), {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         const json = await res.json();

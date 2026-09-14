@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { WifiOff, AlertCircle, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
 import { StartupSplash } from '@/components/ui/StartupSplash';
+import { getApiUrl } from '@/lib/api/config';
 
 export function MobileAppShell({ children }: { children?: React.ReactNode }) {
   const router = useRouter();
@@ -53,7 +54,7 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
       setVerificationResult(null);
 
       try {
-        const res = await fetch('/api/v1/payments/verify', {
+        const res = await fetch(getApiUrl('/api/v1/payments/verify'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ orderId }),

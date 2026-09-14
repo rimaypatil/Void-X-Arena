@@ -435,4 +435,136 @@ export class AdminMatchService {
 
     return updated;
   }
+
+  /**
+   * Retrieves the current featured match for public/admin views if configured and eligible.
+   */
+  static async getFeaturedMatch() {
+    const setting = await prisma.appSetting.findUnique({
+      where: { key: 'featured_match' },
+    });
+
+    if (!setting || !setting.value) {
+      return null;
+    }
+
+    const val = setting.value as { matchId?: string | null };
+    if (!val.matchId) {
+      return null;
+    }
+
+    const match = await prisma.match.findUnique({
+      where: { id: val.matchId },
+      include: {
+        game: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            image: true,
+            badge: true,
+          },
+        },
+        rules: {
+          where: { isActive: true },
+          orderBy: { displayOrder: 'asc' },
+          select: { id: true, ruleText: true },
+        },
+        _count: {
+          select: {
+            slots: true,
+            joinings: { where: { status: 'CONFIRMED' } },
+          },
+        },
+      },
+    });
+
+    if (!match) {
+      return null;
+    }
+
+    // Status Safety Guard: Only UPCOMING or ONGOING matches can be featured
+    if (match.status !== MatchStatus.UPCOMING && match.status !== MatchStatus.ONGOING) {
+      return null;
+    }
+
+    return {
+      id: match.id,
+      contestId: match.contestId,
+      title: match.title,
+      bannerImage: match.bannerImage,
+      gameMode: match.gameMode,
+      teamType: match.teamType,
+      matchType: match.matchType,
+      map: match.map,
+      status: match.status,
+      matchDate: match.matchDate.toISOString(),
+      matchTime: match.matchTime,
+      registrationStart: match.registrationStart.toISOString(),
+      registrationEnd: match.registrationEnd.toISOString(),
+      entryFee: Number(match.entryFee),
+      prizeAmount: Number(match.prizeAmount),
+      perKillPrize: match.perKillPrize ? Number(match.perKillPrize) : null,
+      totalSlots: match.totalSlots,
+      filledSlots: match.filledSlots,
+      confirmedPlayersCount: match._count.joinings,
+      version: match.version,
+      prizeDistribution: match.prizeDistribution,
+      game: match.game,
+      rules: match.rules,
+    };
+  }
+
+  /**
+   * Sets or clears the current featured match.
+   */
+  static async setFeaturedMatch(matchId: string | null, adminUserId: string) {
+    let resolvedMatch = null;
+
+    if (matchId) {
+      resolvedMatch = await prisma.match.findUnique({ where: { id: matchId } });
+      if (!resolvedMatch) {
+        throw new Error(`Match with ID "${matchId}" not found.`);
+      }
+      if (resolvedMatch.status !== MatchStatus.UPCOMING && resolvedMatch.status !== MatchStatus.ONGOING) {
+        throw new Error(`Cannot feature a match in status ${resolvedMatch.status}. Must be UPCOMING or ONGOING.`);
+      }
+    }
+
+    const previousSetting = await prisma.appSetting.findUnique({
+      where: { key: 'featured_match' },
+    });
+
+    const previousValue = previousSetting?.value as { matchId?: string | null } | undefined;
+
+    const updatedSetting = await prisma.appSetting.upsert({
+      where: { key: 'featured_match' },
+      update: {
+        value: { matchId: matchId || null, updatedAt: new Date().toISOString() },
+        description: 'ID of the current admin-featured promotional tournament',
+      },
+      create: {
+        key: 'featured_match',
+        value: { matchId: matchId || null, updatedAt: new Date().toISOString() },
+        description: 'ID of the current admin-featured promotional tournament',
+      },
+    });
+
+    await AdminAuditService.record({
+      action: 'FEATURED_MATCH_UPDATE',
+      actorId: adminUserId,
+      entityType: 'APP_SETTING',
+      entityId: 'featured_match',
+      details: {
+        previousMatchId: previousValue?.matchId || null,
+        newMatchId: matchId || null,
+        newMatchTitle: resolvedMatch?.title || null,
+      },
+    });
+
+    return {
+      setting: updatedSetting,
+      featuredMatch: resolvedMatch ? await this.getFeaturedMatch() : null,
+    };
+  }
 }

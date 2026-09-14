@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getApiUrl } from '@/lib/api/config';
 import Link from 'next/link';
 import {
   Swords,
@@ -60,7 +61,7 @@ export default function MyMatchesPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/my-matches?status=${activeTab}`, {
+      const res = await fetch(getApiUrl(`/api/v1/my-matches?status=${activeTab}`), {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const json = await res.json();

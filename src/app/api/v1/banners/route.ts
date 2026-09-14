@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { Api } from '@/lib/api/response';
 import { prisma } from '@/lib/db/prisma';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
 
 export async function GET(request: NextRequest) {
   try {

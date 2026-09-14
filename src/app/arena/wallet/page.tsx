@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getApiUrl } from '@/lib/api/config';
 import Link from 'next/link';
 import {
   Wallet,
@@ -56,10 +57,10 @@ export default function ArenaWalletPage() {
     setError(null);
     try {
       const [walletRes, txnRes] = await Promise.all([
-        fetch('/api/v1/wallet', {
+        fetch(getApiUrl('/api/v1/wallet'), {
           headers: { Authorization: `Bearer ${accessToken}` },
         }),
-        fetch(`/api/v1/wallet/transactions?filter=${activeTab}`, {
+        fetch(getApiUrl(`/api/v1/wallet/transactions?filter=${activeTab}`), {
           headers: { Authorization: `Bearer ${accessToken}` },
         }),
       ]);

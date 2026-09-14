@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldAlert, Download, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { getApiUrl } from '@/lib/api/config';
 
 interface SystemStatusData {
   maintenance: {
@@ -25,7 +26,7 @@ export const SystemOverlay: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const checkStatus = async () => {
     try {
-      const res = await fetch('/api/v1/system/status', {
+      const res = await fetch(getApiUrl('/api/v1/system/status'), {
         headers: { 'x-app-version': '1.0.0' },
       });
       const json = await res.json();

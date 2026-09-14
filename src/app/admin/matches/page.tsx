@@ -16,6 +16,8 @@ import {
   ExternalLink,
   ChevronRight,
   AlertTriangle,
+  Star,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
@@ -59,6 +61,24 @@ export default function AdminMatchesPage() {
   const [roomIdInput, setRoomIdInput] = useState('');
   const [roomPasswordInput, setRoomPasswordInput] = useState('');
 
+  const [featuredMatch, setFeaturedMatch] = useState<MatchItem | null>(null);
+  const [featuredLoading, setFeaturedLoading] = useState(false);
+
+  const fetchFeaturedMatch = async () => {
+    if (!accessToken) return;
+    try {
+      const res = await fetch('/api/v1/admin/matches/featured', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const json = await res.json();
+      if (json.success) {
+        setFeaturedMatch(json.data);
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
   const fetchMatches = async () => {
     if (!accessToken) return;
     setLoading(true);
@@ -86,7 +106,34 @@ export default function AdminMatchesPage() {
 
   useEffect(() => {
     fetchMatches();
+    fetchFeaturedMatch();
   }, [accessToken, statusFilter]);
+
+  const handleToggleFeatured = async (matchId: string | null) => {
+    if (!accessToken) return;
+    setFeaturedLoading(true);
+    try {
+      const res = await fetch('/api/v1/admin/matches/featured', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ matchId }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        await fetchFeaturedMatch();
+        await fetchMatches();
+      } else {
+        alert(json.error?.message || 'Failed to update featured match.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error updating featured match.');
+    } finally {
+      setFeaturedLoading(false);
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,6 +216,54 @@ export default function AdminMatchesPage() {
         >
           Create Match
         </Button>
+      </div>
+
+      {/* Featured Tournament Admin Management Panel */}
+      <div className="p-4 rounded-2xl bg-void-900 border border-purple-brand/50 shadow-purple-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-purple-bright" />
+            <h2 className="text-sm font-display font-black uppercase text-void-100">
+              Admin Featured Tournament Slot
+            </h2>
+          </div>
+          <span className="text-[10px] font-display font-extrabold uppercase px-2 py-0.5 rounded bg-purple-brand/20 text-purple-bright border border-purple-brand/40">
+            Promotional Slot
+          </span>
+        </div>
+
+        {featuredMatch ? (
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 rounded-xl bg-void-850 border border-void-750">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-purple-brand/20 text-status-gold">
+                <Star className="w-5 h-5 fill-status-gold" />
+              </div>
+              <div>
+                <div className="font-display font-extrabold text-sm text-white">
+                  {featuredMatch.title}
+                </div>
+                <div className="text-[11px] font-mono text-void-400">
+                  {featuredMatch.contestId} • Mode: {featuredMatch.gameMode} • Status:{' '}
+                  <span className="text-purple-bright font-bold">{featuredMatch.status}</span>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleToggleFeatured(null)}
+              disabled={featuredLoading}
+              className="text-xs text-status-danger hover:bg-status-danger/10 border-status-danger/40"
+            >
+              Remove Featured
+            </Button>
+          </div>
+        ) : (
+          <div className="p-3 rounded-xl bg-void-850/60 border border-void-750 text-center text-xs text-void-400">
+            No tournament currently featured on the main mobile Matches screen. Select an <strong className="text-purple-bright">UPCOMING</strong> or <strong className="text-status-warning">ONGOING</strong> match below to feature it.
+          </div>
+        )}
       </div>
 
       {/* Filters & Search Bar */}
@@ -369,6 +464,22 @@ export default function AdminMatchesPage() {
                             <Trophy className="w-3 h-3" />
                             <span>Score</span>
                           </Link>
+                        )}
+
+                        {/* Toggle Featured Status (UPCOMING or ONGOING) */}
+                        {(m.status === 'UPCOMING' || m.status === 'ONGOING') && (
+                          <button
+                            onClick={() => handleToggleFeatured(featuredMatch?.id === m.id ? null : m.id)}
+                            disabled={featuredLoading}
+                            className={`p-1 rounded-lg transition-colors ${
+                              featuredMatch?.id === m.id
+                                ? 'bg-status-gold/20 text-status-gold border border-status-gold/40'
+                                : 'text-void-400 hover:text-status-gold hover:bg-void-800'
+                            }`}
+                            title={featuredMatch?.id === m.id ? 'Unfeature Match' : 'Feature Match on Mobile'}
+                          >
+                            <Star className={`w-4 h-4 ${featuredMatch?.id === m.id ? 'fill-status-gold' : ''}`} />
+                          </button>
                         )}
 
                         {/* Cancel Match */}

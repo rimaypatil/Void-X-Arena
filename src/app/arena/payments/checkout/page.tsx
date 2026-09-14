@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { getApiUrl } from '@/lib/api/config';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ShieldCheck,
@@ -45,7 +46,7 @@ function PaymentCheckoutContent() {
     setStatusMessage('Checking authoritative payment status...');
 
     try {
-      const res = await fetch('/api/v1/payments/verify', {
+      const res = await fetch(getApiUrl('/api/v1/payments/verify'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -135,7 +136,7 @@ function PaymentCheckoutContent() {
         },
       };
 
-      await fetch('/api/v1/payments/webhook', {
+      await fetch(getApiUrl('/api/v1/payments/webhook'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

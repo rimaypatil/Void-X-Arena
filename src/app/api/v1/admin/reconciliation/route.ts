@@ -4,7 +4,7 @@ import { AuthMiddleware } from '@/lib/auth/middleware';
 import { prisma } from '@/lib/db/prisma';
 import { PaymentStatus, JoiningStatus, TransactionType, TransactionStatus } from '@prisma/client';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
 
 export async function GET(request: NextRequest) {
   try {

@@ -7,6 +7,7 @@ const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:3000',
   'capacitor://localhost',
   'http://localhost',
+  'https://localhost',
   'https://voidxarena.gg',
   'https://www.voidxarena.gg',
   ...(process.env.CORS_ALLOWED_ORIGINS ? process.env.CORS_ALLOWED_ORIGINS.split(',').map((s) => s.trim()) : []),
