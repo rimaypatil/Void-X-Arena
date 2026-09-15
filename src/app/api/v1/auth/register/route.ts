@@ -71,9 +71,17 @@ export async function POST(request: NextRequest) {
             bonusBalance: 0,
           },
         },
+        playerStats: {
+          create: {
+            booyahs: 0,
+            podiumFinishes: 0,
+            verifiedKills: 0,
+          },
+        },
       },
       include: {
         wallet: true,
+        playerStats: true,
       },
     });
 

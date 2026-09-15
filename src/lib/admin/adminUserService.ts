@@ -2,10 +2,11 @@ import { prisma } from '@/lib/db/prisma';
 import { UserStatus, Prisma } from '@prisma/client';
 import { AdminAuditService } from '@/lib/audit/adminAudit';
 import { WalletService } from '@/lib/wallet/walletService';
+import { PlayerStatsService } from '@/lib/user/playerStatsService';
 
 export class AdminUserService {
   /**
-   * List registered contenders with wallet balances, match counts, and status.
+   * List registered contenders with wallet balances, match counts, stats, and status.
    */
   static async listUsers(params: {
     status?: string;
@@ -25,11 +26,12 @@ export class AdminUserService {
     }
 
     if (search && search.trim().length > 0) {
+      const query = search.trim();
       where.OR = [
-        { username: { contains: search.trim(), mode: 'insensitive' } },
-        { email: { contains: search.trim(), mode: 'insensitive' } },
-        { gameUid: { contains: search.trim(), mode: 'insensitive' } },
-        { gameName: { contains: search.trim(), mode: 'insensitive' } },
+        { username: { contains: query, mode: 'insensitive' } },
+        { email: { contains: query, mode: 'insensitive' } },
+        { gameUid: { contains: query, mode: 'insensitive' } },
+        { gameName: { contains: query, mode: 'insensitive' } },
       ];
     }
 
@@ -39,37 +41,42 @@ export class AdminUserService {
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
-        include: {
-          wallet: true,
-          _count: {
-            select: {
-              joinings: { where: { status: 'CONFIRMED' } },
-            },
-          },
-        },
       }),
       prisma.user.count({ where }),
     ]);
 
+    const usersWithStats = await Promise.all(
+      users.map(async (u) => {
+        const statsSummary = await PlayerStatsService.getPlayerStatsSummary(u.id);
+        return {
+          id: u.id,
+          username: u.username,
+          email: u.email,
+          phone: u.phone,
+          fullName: u.fullName,
+          gameUid: u.gameUid,
+          gameName: u.gameName,
+          status: u.status,
+          role: u.role,
+          avatarUrl: u.avatarUrl,
+          wallet: {
+            balance: statsSummary.wallet.balance,
+            winningBalance: statsSummary.wallet.winningBalance,
+            depositBalance: statsSummary.wallet.depositBalance,
+          },
+          confirmedMatchesCount: statsSummary.totalMatches,
+          booyahs: statsSummary.booyahs,
+          podiumFinishes: statsSummary.podiumFinishes,
+          verifiedKills: statsSummary.verifiedKills,
+          winRate: statsSummary.winRate,
+          totalEarnings: statsSummary.totalEarnings,
+          createdAt: u.createdAt.toISOString(),
+        };
+      })
+    );
+
     return {
-      users: users.map((u) => ({
-        id: u.id,
-        username: u.username,
-        email: u.email,
-        phone: u.phone,
-        fullName: u.fullName,
-        gameUid: u.gameUid,
-        gameName: u.gameName,
-        status: u.status,
-        role: u.role,
-        wallet: {
-          balance: Number(u.wallet?.balance || 0),
-          winningBalance: Number(u.wallet?.winningBalance || 0),
-          depositBalance: Number(u.wallet?.depositBalance || 0),
-        },
-        confirmedMatchesCount: u._count.joinings,
-        createdAt: u.createdAt.toISOString(),
-      })),
+      users: usersWithStats,
       pagination: {
         total,
         page,
@@ -78,6 +85,7 @@ export class AdminUserService {
       },
     };
   }
+
 
   /**
    * Retrieves full profile, ledger history, joinings, and results for a single contender.

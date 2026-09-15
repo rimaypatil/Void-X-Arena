@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db/prisma';
 import { ResultStatus, JoiningStatus } from '@prisma/client';
+import { PlayerStatsService } from '@/lib/user/playerStatsService';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -140,73 +141,23 @@ export class LeaderboardService {
 
   /**
    * Authoritative user statistics.
-   * Strictly converges with the leaderboard by aggregating the same published ResultPlayer data.
+   * Delegates to PlayerStatsService for database-backed statistics.
    */
   static async getUserStatistics(userId: string): Promise<UserStatisticsSummary> {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        username: true,
-        gameUid: true,
-        gameName: true,
-      },
-    });
-
-    if (!user) {
-      throw new Error(`User ${userId} not found.`);
-    }
-
-    // Total confirmed matches joined
-    const confirmedJoiningsCount = await prisma.joining.count({
-      where: {
-        userId,
-        status: JoiningStatus.CONFIRMED,
-      },
-    });
-
-    // Published results for this user
-    const publishedResults = await prisma.resultPlayer.findMany({
-      where: {
-        userId,
-        matchResult: {
-          status: ResultStatus.PUBLISHED,
-        },
-      },
-    });
-
-    let totalWins = 0;
-    let totalKills = 0;
-    let totalEarnings = 0;
-    let podiums = 0;
-
-    for (const rp of publishedResults) {
-      if (rp.isWinner || rp.rank === 1) {
-        totalWins += 1;
-      }
-      if (rp.rank <= 3) {
-        podiums += 1;
-      }
-      totalKills += rp.kills;
-      totalEarnings = Number((totalEarnings + Number(rp.totalPrizeAmount)).toFixed(2));
-    }
-
-    const totalMatches = Math.max(confirmedJoiningsCount, publishedResults.length);
-    const winRate = totalMatches > 0
-      ? Number(((totalWins / totalMatches) * 100).toFixed(1))
-      : 0;
+    const summary = await PlayerStatsService.getPlayerStatsSummary(userId);
 
     return {
-      userId: user.id,
-      username: user.username,
-      gameUid: user.gameUid,
-      gameName: user.gameName,
-      totalMatches,
-      totalWins,
-      totalKills,
-      totalEarnings,
-      winRate,
-      podiums,
+      userId: summary.userId,
+      username: summary.username,
+      gameUid: summary.gameUid,
+      gameName: summary.gameName,
+      totalMatches: summary.totalMatches,
+      totalWins: summary.booyahs,
+      totalKills: summary.verifiedKills,
+      totalEarnings: summary.totalEarnings,
+      winRate: summary.winRate,
+      podiums: summary.podiumFinishes,
     };
   }
+
 }
