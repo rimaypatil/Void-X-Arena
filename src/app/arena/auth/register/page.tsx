@@ -29,16 +29,37 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+
+    if (!formData.email || !formData.email.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    if (!formData.username || formData.username.trim().length < 3) {
+      setError('Username must be at least 3 characters.');
+      return;
+    }
+
+    if (!formData.password || formData.password.length < 6) {
+      setError('Password must be at least 6 characters long.');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
-    const res = await register(formData);
-    setSubmitting(false);
-
-    if (res.success) {
-      router.push('/arena');
-    } else {
-      setError(res.error || 'Registration failed. Please check inputs.');
+    try {
+      const res = await register(formData);
+      if (res.success) {
+        router.push('/arena');
+      } else {
+        setError(res.error || 'Registration failed. Please check inputs.');
+      }
+    } catch {
+      setError('Unable to complete registration. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 

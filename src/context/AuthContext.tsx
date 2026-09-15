@@ -126,7 +126,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { success: false, error: json.error?.message || 'Login failed' };
     } catch (err: any) {
-      return { success: false, error: err.message || 'Network error' };
+      const msg =
+        err?.message === 'Failed to fetch' || err?.name === 'TypeError'
+          ? 'Unable to connect to server. Check your network connection and try again.'
+          : err?.message || 'Network error';
+      return { success: false, error: msg };
     }
   };
 
@@ -156,7 +160,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { success: false, error: json.error?.message || 'Registration failed' };
     } catch (err: any) {
-      return { success: false, error: err.message || 'Network error' };
+      const msg =
+        err?.message === 'Failed to fetch' || err?.name === 'TypeError'
+          ? 'Unable to connect to server. Check your network connection and try again.'
+          : err?.message || 'Network error';
+      return { success: false, error: msg };
     }
   };
 
