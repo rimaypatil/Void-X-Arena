@@ -127,6 +127,12 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
       const params = new URLSearchParams(search);
       const historyLength = window.history.length;
 
+      // 0. Special handling for Edit Profile page: Android Back returns to /arena/profile, NEVER closes app
+      if (pathname === '/arena/profile/edit') {
+        router.push('/arena/profile');
+        return;
+      }
+
       // 1. If currently inside a category view on /arena (e.g. /arena?category=BR_SOLO)
       if (pathname === '/arena' && params.has('category')) {
         router.push('/arena');

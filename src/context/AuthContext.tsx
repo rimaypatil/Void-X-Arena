@@ -9,6 +9,8 @@ export interface UserProfile {
   username: string;
   fullName: string | null;
   phone: string | null;
+  avatarUrl?: string | null;
+  avatarId?: string | null;
   role: 'USER' | 'ADMIN';
   gameUid: string | null;
   gameName: string | null;

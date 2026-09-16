@@ -64,7 +64,7 @@ export async function POST(
         );
     }
 
-    return Api.success(updatedStats, 'Player statistics updated successfully.');
+    return Api.success(updatedStats, { message: 'Player statistics updated successfully.' });
   } catch (error: any) {
     return Api.serverError('Failed to update player statistics', error.message);
   }

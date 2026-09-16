@@ -17,9 +17,11 @@ import {
   Award,
   Medal,
   RefreshCw,
+  Edit3,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { getAvatarById } from '@/config/avatars';
 
 interface UserStatistics {
   totalMatches: number;
@@ -85,42 +87,62 @@ export default function ArenaProfilePage() {
   return (
     <div className="space-y-4">
       {/* User Identity Card */}
-      <div className="p-4 rounded-2xl bg-gradient-to-br from-void-800 via-void-850 to-void-900 border border-purple-brand/50 shadow-purple-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-brand to-purple-deep flex items-center justify-center text-white font-display font-black text-lg shadow-purple-sm shrink-0">
-            {user.username.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h3 className="font-display font-black text-sm text-void-100 uppercase truncate">
-                {user.username}
-              </h3>
-              <span className="px-1.5 py-0.2 rounded bg-purple-brand/20 text-purple-bright text-[9px] font-display font-bold">
-                {user.role}
-              </span>
-            </div>
-            <p className="text-xs text-void-300 truncate mt-0.5">{user.email}</p>
-          </div>
-        </div>
+      {(() => {
+        const avatarAsset = getAvatarById(user.avatarId || user.avatarUrl);
+        return (
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-void-800 via-void-850 to-void-900 border border-purple-brand/50 shadow-purple-sm relative">
+            {/* Top-Right EDIT Button (Pinned to Top Right Corner) */}
+            <Link
+              href="/arena/profile/edit"
+              className="absolute top-3.5 right-3.5 z-20 px-3 py-1.5 rounded-xl bg-purple-brand/25 hover:bg-purple-brand/40 active:scale-95 border border-purple-brand/60 text-purple-bright text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-purple-sm cursor-pointer"
+              aria-label="Edit Profile"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-purple-bright shrink-0" />
+              <span>Edit</span>
+            </Link>
 
-        {/* Free Fire In-Game UID Pill */}
-        <div className="mt-3.5 p-2.5 rounded-xl bg-void-900/90 border border-void-700/80 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
-            <Gamepad2 className="w-4 h-4 text-purple-bright" />
-            <div>
-              <span className="text-[8px] font-display uppercase tracking-wider text-void-400 block">
-                Free Fire UID & IGN
-              </span>
-              <span className="font-display font-bold text-void-100 text-xs">
-                {user.gameName || 'Not Set'} ({user.gameUid || 'No UID'})
+            {/* Main Profile Info Row */}
+            <div className="flex items-center gap-3 pr-20">
+              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-void-950 border-2 border-purple-brand/70 shadow-purple-sm shrink-0 p-0.5 relative">
+                <img
+                  src={avatarAsset.imageUrl}
+                  alt={avatarAsset.name}
+                  className="w-full h-full object-cover rounded-xl"
+                />
+              </div>
+              <div className="flex-1 min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h3 className="font-display font-black text-base text-void-100 uppercase tracking-tight truncate max-w-[130px] sm:max-w-none">
+                    {user.username}
+                  </h3>
+                  <span className="px-1.5 py-0.5 rounded bg-purple-brand/20 border border-purple-brand/40 text-purple-bright text-[9px] font-display font-bold uppercase">
+                    {user.role}
+                  </span>
+                </div>
+                <p className="text-xs text-void-300 truncate font-sans">{user.email}</p>
+              </div>
+            </div>
+
+            {/* Free Fire In-Game UID Pill */}
+            <div className="mt-3.5 p-2.5 rounded-xl bg-void-900/90 border border-void-700/80 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <Gamepad2 className="w-4 h-4 text-purple-bright shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-[8px] font-display uppercase tracking-wider text-void-400 block">
+                    Free Fire UID & IGN
+                  </span>
+                  <span className="font-display font-bold text-void-100 text-xs truncate block">
+                    {user.gameName || 'Not Set'} ({user.gameUid || 'No UID'})
+                  </span>
+                </div>
+              </div>
+              <span className="text-[9px] text-purple-bright font-display font-bold uppercase shrink-0 bg-purple-brand/15 px-2 py-0.5 rounded border border-purple-brand/30">
+                VERIFIED
               </span>
             </div>
           </div>
-          <span className="text-[9px] text-purple-bright font-display font-bold uppercase">
-            VERIFIED
-          </span>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Authoritative Esports Statistics Card */}
       <div className="p-3.5 rounded-2xl bg-void-850 border border-void-700/80 shadow-card-dark">

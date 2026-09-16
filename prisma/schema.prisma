@@ -117,6 +117,7 @@ model User {
   username     String      @unique
   fullName     String?
   avatarUrl    String?
+  avatarId     String?     @default("male_01")
   role         Role        @default(USER)
   status       UserStatus  @default(ACTIVE)
   gameUid      String?     // Free Fire In-Game UID

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_male_02" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="50%" stop-color="#31104b"/>
+      <stop offset="100%" stop-color="#090514"/>
+    </linearGradient>
+    <linearGradient id="gold_male_02" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bg_male_02)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.4"/>
+  <!-- Body -->
+  <path d="M45 180 C45 140 65 125 100 125 C135 125 155 140 155 180 Z" fill="#1e1b4b" stroke="#d97706" stroke-width="2"/>
+  <!-- Head Base -->
+  <path d="M68 65 C68 35 82 26 100 26 C118 26 132 35 132 65 C132 98 118 112 100 112 C82 112 68 98 68 65 Z" fill="#2e1065"/>
+  <!-- Golden Hair Spikes -->
+  <path d="M65 55 L75 25 L88 35 L100 20 L112 35 L125 25 L135 55 Z" fill="url(#gold_male_02)"/>
+  <!-- Gold Cyber Monocle/Visor -->
+  <polygon points="72,60 128,60 122,78 100,82 78,78" fill="url(#gold_male_02)"/>
+  <line x1="75" y1="68" x2="125" y2="68" stroke="#ffffff" stroke-width="2"/>
+  <!-- Chin Armor -->
+  <path d="M82 90 L100 98 L118 90 L112 108 L100 112 L88 108 Z" fill="#31104b" stroke="#f59e0b" stroke-width="1.5"/>
+</svg>

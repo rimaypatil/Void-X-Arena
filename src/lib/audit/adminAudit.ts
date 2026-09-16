@@ -25,7 +25,8 @@ export type AdminAuditEvent =
   | 'BANNER_DELETED'
   | 'SETTINGS_UPDATED'
   | 'FEATURED_MATCH_UPDATE'
-  | 'REFUND_PROCESSED';
+  | 'REFUND_PROCESSED'
+  | 'PLAYER_STAT_UPDATED';
 
 export class AdminAuditService {
   /**
@@ -36,7 +37,7 @@ export class AdminAuditService {
     action: AdminAuditEvent;
     actorId: string;
     actorRole?: string;
-    entityType: 'MATCH' | 'GAME' | 'RESULT' | 'USER' | 'WALLET' | 'BANNER' | 'APP_SETTING' | 'PAYMENT' | 'MATCH_RULE';
+    entityType: 'MATCH' | 'GAME' | 'RESULT' | 'USER' | 'WALLET' | 'BANNER' | 'APP_SETTING' | 'PAYMENT' | 'MATCH_RULE' | 'PLAYER_STATS';
     entityId: string;
     details?: Record<string, any>;
     ipAddress?: string | null;
