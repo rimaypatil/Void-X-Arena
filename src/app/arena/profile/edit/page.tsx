@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { AVATARS_CONFIG, getAvatarById, CharacterAvatar } from '@/config/avatars';
+import { getApiUrl } from '@/lib/api/config';
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -100,7 +101,7 @@ export default function EditProfilePage() {
     setSuccessMessage(null);
 
     try {
-      const res = await fetch('/api/v1/users/me', {
+      const res = await fetch(getApiUrl('/api/v1/users/me'), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -115,9 +116,21 @@ export default function EditProfilePage() {
         }),
       });
 
-      const json = await res.json();
+      const contentType = res.headers.get('content-type');
+      let json: any = null;
 
-      if (res.ok && json.success) {
+      if (contentType && contentType.includes('application/json')) {
+        json = await res.json();
+      } else {
+        const text = await res.text();
+        throw new Error(
+          res.ok
+            ? 'Server returned an invalid non-JSON response format.'
+            : `Server error (${res.status}): ${text.slice(0, 100)}`
+        );
+      }
+
+      if (res.ok && json?.success) {
         setSuccessMessage('Profile updated successfully!');
         setIsDirty(false);
         await refreshProfile();
@@ -125,7 +138,7 @@ export default function EditProfilePage() {
           router.push('/arena/profile');
         }, 1200);
       } else {
-        setErrorMessage(json.error?.message || 'Unable to save profile changes. Please check your inputs.');
+        setErrorMessage(json?.error?.message || 'Unable to save profile changes. Please check your inputs.');
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'Unable to connect to server. Please try again.');

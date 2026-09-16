@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { Api } from '@/lib/api/response';
+import { ErrorCodes } from '@/lib/api/errors';
 import { prisma } from '@/lib/db/prisma';
 import { AuthMiddleware } from '@/lib/auth/middleware';
 import { AVATARS_CONFIG, isAvatarLocked } from '@/config/avatars';
@@ -106,7 +107,7 @@ export async function PATCH(request: NextRequest) {
       });
 
       if (existingUser) {
-        return Api.validationError('This username is already taken. Please choose another.');
+        return Api.error(ErrorCodes.VALIDATION_ERROR, 'This username is already taken. Please choose another.', undefined, 409);
       }
     }
 
@@ -125,7 +126,7 @@ export async function PATCH(request: NextRequest) {
       });
 
       if (existingEmail) {
-        return Api.validationError('An account with this email address already exists.');
+        return Api.error(ErrorCodes.VALIDATION_ERROR, 'An account with this email address already exists.', undefined, 409);
       }
     }
 

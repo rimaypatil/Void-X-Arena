@@ -27,10 +27,20 @@ export function getApiUrl(path: string): string {
       (window.location.origin.includes('localhost') && !window.location.port));
 
   if (isCapacitor) {
-    const rawBase =
+    let rawBase =
       process.env.NEXT_PUBLIC_API_URL ||
       process.env.NEXT_PUBLIC_SITE_URL ||
       DEFAULT_API_BASE_URL;
+
+    // Physical Android/iOS native mobile safeguard: 
+    // localhost/127.0.0.1 is unreachable on a physical phone unless running dev live-reload bridge.
+    if (
+      typeof window !== 'undefined' &&
+      !!(window as any)?.Capacitor?.isNativePlatform?.() &&
+      (rawBase.includes('localhost') || rawBase.includes('127.0.0.1'))
+    ) {
+      rawBase = DEFAULT_API_BASE_URL;
+    }
 
     let baseUrl = rawBase.trim().replace(/\/+$/, '');
     if (baseUrl.endsWith('/api/v1')) {

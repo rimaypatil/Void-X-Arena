@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { getApiUrl } from '@/lib/api/config';
 
 interface DashboardData {
   matches: {
@@ -62,7 +63,7 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/v1/admin/dashboard', {
+      const res = await fetch(getApiUrl('/api/v1/admin/dashboard'), {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const json = await res.json();
