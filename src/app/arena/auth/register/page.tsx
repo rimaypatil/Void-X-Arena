@@ -31,18 +31,35 @@ export default function RegisterPage() {
     e.preventDefault();
     if (submitting) return;
 
-    if (!formData.email || !formData.email.includes('@')) {
+    const email = formData.email.trim().toLowerCase();
+    const username = formData.username.trim();
+    const password = formData.password;
+    const gameUid = formData.gameUid.trim();
+    // Preserve exact pasted Unicode symbols, emojis, and spacing inside IGN
+    const gameName = formData.gameName.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError('Please enter a valid email address.');
       return;
     }
 
-    if (!formData.username || formData.username.trim().length < 3) {
-      setError('Username must be at least 3 characters.');
+    if (username.length < 3 || username.length > 20 || !/^[a-zA-Z0-9_]+$/.test(username)) {
+      setError('Username must be 3–20 characters and contain only letters, numbers, and underscores.');
       return;
     }
 
-    if (!formData.password || formData.password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+    if (password.trim().length === 0 || password.length < 6 || password.length > 128) {
+      setError('Password must be 6–128 characters and cannot be whitespace only.');
+      return;
+    }
+
+    if (!/^\d{6,15}$/.test(gameUid)) {
+      setError('Free Fire UID is required and must be 6–15 digits.');
+      return;
+    }
+
+    if (gameName.length < 1 || gameName.length > 40) {
+      setError('In-Game Name (IGN) is required and must be 40 characters or fewer.');
       return;
     }
 
@@ -50,7 +67,14 @@ export default function RegisterPage() {
     setError(null);
 
     try {
-      const res = await register(formData);
+      const res = await register({
+        ...formData,
+        email,
+        username,
+        password,
+        gameUid,
+        gameName,
+      });
       if (res.success) {
         router.push('/arena');
       } else {
@@ -64,7 +88,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-center py-4 px-1">
+    <div className="flex-1 flex flex-col justify-center py-6 sm:py-10 px-1 max-w-lg mx-auto w-full">
       <div className="text-center mb-5">
         <div className="w-20 h-20 mx-auto mb-2.5 flex items-center justify-center">
           <img
@@ -100,7 +124,6 @@ export default function RegisterPage() {
               name="email"
               value={formData.email}
               onChange={handleChange}
-              placeholder="e.g. player@gmail.com"
               required
               className="w-full bg-void-900 border border-void-700 rounded-xl py-2.5 pl-9 pr-3 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand transition-colors"
             />
@@ -118,7 +141,6 @@ export default function RegisterPage() {
               name="username"
               value={formData.username}
               onChange={handleChange}
-              placeholder="e.g. VX_SniperGod"
               required
               className="w-full bg-void-900 border border-void-700 rounded-xl py-2.5 pl-9 pr-3 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand transition-colors"
             />
@@ -136,7 +158,6 @@ export default function RegisterPage() {
               name="password"
               value={formData.password}
               onChange={handleChange}
-              placeholder="••••••••"
               required
               minLength={6}
               className="w-full bg-void-900 border border-void-700 rounded-xl py-2.5 pl-9 pr-3 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand transition-colors"
@@ -144,36 +165,40 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-              Free Fire UID
+              Free Fire UID *
             </label>
             <div className="relative">
               <Gamepad2 className="w-4 h-4 text-void-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                inputMode="numeric"
                 name="gameUid"
                 value={formData.gameUid}
                 onChange={handleChange}
-                placeholder="e.g. 749201844"
-                className="w-full bg-void-900 border border-void-700 rounded-xl py-2.5 pl-9 pr-3 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand transition-colors"
+                required
+                className="w-full bg-void-900 border border-void-700 rounded-xl py-2.5 pl-9 pr-3 text-xs text-void-100 font-mono placeholder-void-500 focus:outline-none focus:border-purple-brand transition-colors"
               />
             </div>
+            <p className="text-[10px] text-void-400 mt-1">6–15 digits, unique per account</p>
           </div>
 
           <div>
             <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-              In-Game Name
+              In-Game Name (IGN) *
             </label>
             <input
               type="text"
               name="gameName"
               value={formData.gameName}
               onChange={handleChange}
-              placeholder="e.g. VIPER_44"
+              maxLength={40}
+              required
               className="w-full bg-void-900 border border-void-700 rounded-xl py-2.5 px-3 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand transition-colors"
             />
+            <p className="text-[10px] text-void-400 mt-1">Fancy Unicode fonts & symbols supported</p>
           </div>
         </div>
 

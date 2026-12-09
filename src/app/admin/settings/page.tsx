@@ -21,11 +21,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { AdminAnnouncementsPanel } from '@/components/admin/AdminAnnouncementsPanel';
+import { AdminAppReleaseCard } from '@/components/admin/AdminAppReleaseCard';
 
 export default function AdminSettingsPage() {
   const { accessToken } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'APP_SETTINGS' | 'BANNERS'>('APP_SETTINGS');
+  const [activeTab, setActiveTab] = useState<'APP_SETTINGS' | 'BANNERS' | 'ANNOUNCEMENTS'>('APP_SETTINGS');
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -344,6 +346,16 @@ export default function AdminSettingsPage() {
           >
             Promotional Banners ({banners.length})
           </button>
+          <button
+            onClick={() => setActiveTab('ANNOUNCEMENTS')}
+            className={`px-4 py-2 text-xs font-display font-bold uppercase rounded-lg transition-all ${
+              activeTab === 'ANNOUNCEMENTS'
+                ? 'bg-purple-brand text-white shadow-purple-sm'
+                : 'text-void-400 hover:text-void-200'
+            }`}
+          >
+            Announcements
+          </button>
         </div>
       </div>
 
@@ -363,7 +375,9 @@ export default function AdminSettingsPage() {
 
       {/* Tab: APP SETTINGS */}
       {activeTab === 'APP_SETTINGS' && (
-        <form onSubmit={handleSaveSettings} className="space-y-6">
+        <div className="space-y-6">
+          <AdminAppReleaseCard />
+          <form onSubmit={handleSaveSettings} className="space-y-6">
           {/* Maintenance Mode Lockout */}
           <div className="bg-void-900 border border-void-700 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-void-800 pb-3">
@@ -407,7 +421,6 @@ export default function AdminSettingsPage() {
                 value={maintenanceMessage}
                 onChange={(e) => setMaintenanceMessage(e.target.value)}
                 className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none transition-colors"
-                placeholder="Enter maintenance banner message for players..."
               />
             </div>
           </div>
@@ -437,7 +450,6 @@ export default function AdminSettingsPage() {
                   value={minAppVersion}
                   onChange={(e) => setMinAppVersion(e.target.value)}
                   className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-mono focus:border-purple-brand outline-none transition-colors"
-                  placeholder="e.g. 1.0.0"
                 />
                 <span className="text-[10px] text-void-500 mt-1 block">
                   Builds below this will be blocked until updated.
@@ -454,7 +466,6 @@ export default function AdminSettingsPage() {
                   value={latestAppVersion}
                   onChange={(e) => setLatestAppVersion(e.target.value)}
                   className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-mono focus:border-purple-brand outline-none transition-colors"
-                  placeholder="e.g. 1.2.0"
                 />
                 <span className="text-[10px] text-void-500 mt-1 block">
                   Broadcasts optional update prompts to users.
@@ -518,7 +529,6 @@ export default function AdminSettingsPage() {
                 value={announcementText}
                 onChange={(e) => setAnnouncementText(e.target.value)}
                 className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none transition-colors"
-                placeholder="Broadcast headline..."
               />
             </div>
           </div>
@@ -534,7 +544,8 @@ export default function AdminSettingsPage() {
               {savingSettings ? 'Synchronizing State...' : 'Save System Settings'}
             </Button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* Tab: BANNERS */}
@@ -671,7 +682,6 @@ export default function AdminSettingsPage() {
                   required
                   value={bannerForm.title}
                   onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
-                  placeholder="e.g. Free Fire India Championship Season 5"
                   className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none"
                 />
               </div>
@@ -684,7 +694,6 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={bannerForm.subtitle}
                   onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })}
-                  placeholder="e.g. Automated custom rooms, instant slot locking, and verified payouts."
                   className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none"
                 />
               </div>
@@ -698,7 +707,6 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={bannerForm.badge}
                     onChange={(e) => setBannerForm({ ...bannerForm, badge: e.target.value })}
-                    placeholder="e.g. SEASON 1 REGISTRATION"
                     className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none"
                   />
                 </div>
@@ -711,7 +719,6 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={bannerForm.ctaText}
                     onChange={(e) => setBannerForm({ ...bannerForm, ctaText: e.target.value })}
-                    placeholder="e.g. Enter Arena"
                     className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none"
                   />
                 </div>
@@ -726,7 +733,6 @@ export default function AdminSettingsPage() {
                   required
                   value={bannerForm.imageUrl}
                   onChange={(e) => setBannerForm({ ...bannerForm, imageUrl: e.target.value })}
-                  placeholder="/assets/images/freefire/esports.jpg"
                   className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none"
                 />
               </div>
@@ -739,7 +745,6 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={bannerForm.linkUrl}
                   onChange={(e) => setBannerForm({ ...bannerForm, linkUrl: e.target.value })}
-                  placeholder="e.g. /arena or /arena/wallet or /arena/results"
                   className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none"
                 />
               </div>
@@ -802,6 +807,8 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       )}
+      {/* TAB 3: BROADCAST ANNOUNCEMENTS */}
+      {activeTab === 'ANNOUNCEMENTS' && <AdminAnnouncementsPanel />}
     </div>
   );
 }

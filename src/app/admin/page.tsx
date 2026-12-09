@@ -26,6 +26,7 @@ interface DashboardData {
     upcoming: number;
     ongoing: number;
     resulted: number;
+    draft?: number;
     cancelled: number;
     pendingResults: number;
   };
@@ -35,6 +36,7 @@ interface DashboardData {
   };
   financials: {
     totalRevenue: number;
+    totalDeposits?: number;
     totalPrizesDistributed: number;
     netPlatformMargin: number;
     pendingPaymentsCount: number;
@@ -59,22 +61,33 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchSummary = async () => {
-    if (!accessToken) return;
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     try {
       const res = await fetch(getApiUrl('/api/v1/admin/dashboard'), {
         headers: { Authorization: `Bearer ${accessToken}` },
+        signal: controller.signal,
       });
-      const json = await res.json();
-      if (json.success && json.data) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json?.data) {
         setData(json.data);
       } else {
-        setError(json.error?.message || 'Failed to load operational statistics.');
+        setError(json?.error?.message || `Failed to load operational statistics (${res.status}).`);
       }
-    } catch {
-      setError('Unable to reach tournament control servers.');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        setError('Operational metric aggregation timed out. Server is taking longer than expected.');
+      } else {
+        setError('Unable to reach tournament control servers. Please verify connection.');
+      }
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   };
@@ -88,6 +101,33 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col items-center justify-center py-24 text-void-300">
         <RefreshCw className="w-8 h-8 text-purple-bright animate-spin mb-3" />
         <span className="text-xs font-mono uppercase tracking-wider">Aggregating PostgreSQL Metrics...</span>
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="p-8 rounded-2xl bg-void-900 border border-status-danger/40 text-center max-w-lg mx-auto my-12 space-y-4">
+        <div className="w-12 h-12 rounded-xl bg-status-danger/10 border border-status-danger/30 flex items-center justify-center mx-auto text-status-danger">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <div>
+          <h2 className="text-base font-display font-black text-void-100 uppercase tracking-tight">
+            Metrics Aggregation Failed
+          </h2>
+          <p className="text-xs text-void-300 mt-1 leading-relaxed">
+            {error}
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={fetchSummary}
+          className="mx-auto flex items-center gap-2"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Retry Aggregating Metrics</span>
+        </Button>
       </div>
     );
   }
@@ -159,6 +199,11 @@ export default function AdminDashboardPage() {
             <span>•</span>
             <span className="text-status-success">{data?.matches.resulted || 0} Resulted</span>
           </div>
+          {((data?.matches.draft || 0) > 0 || (data?.matches.cancelled || 0) > 0) && (
+            <div className="mt-1 text-[10px] font-mono text-void-500">
+              Draft: {data?.matches.draft || 0} • Cancelled: {data?.matches.cancelled || 0}
+            </div>
+          )}
         </div>
 
         {/* Card 2: Registered Contenders */}
@@ -184,9 +229,13 @@ export default function AdminDashboardPage() {
           <div className="text-2xl font-display font-black text-void-100">
             ₹{(data?.financials.totalRevenue || 0).toLocaleString()}
           </div>
-          <div className="mt-2 text-[11px] font-mono text-void-400 flex items-center gap-1.5">
-            <span>Margin:</span>
-            <strong className="text-status-success">₹{(data?.financials.netPlatformMargin || 0).toLocaleString()}</strong>
+          <div className="mt-2 text-[11px] font-mono text-void-400 flex items-center justify-between gap-1.5">
+            <span>
+              Margin: <strong className="text-status-success">₹{(data?.financials.netPlatformMargin || 0).toLocaleString()}</strong>
+            </span>
+            <span className="text-void-400">
+              Deposits: <strong className="text-void-200">₹{(data?.financials.totalDeposits || 0).toLocaleString()}</strong>
+            </span>
           </div>
         </div>
 

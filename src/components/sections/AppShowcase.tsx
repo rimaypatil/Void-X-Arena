@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Download, Bell, Apple } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { siteConfig } from '@/config/site';
+import { ApkInstallGuideModal } from '@/components/ApkInstallGuideModal';
 
 export const AppShowcase: React.FC = () => {
+  const [showInstallModal, setShowInstallModal] = useState(false);
   return (
     <section id="app-download" className="py-8 sm:py-12 lg:py-20 bg-void-850 relative overflow-hidden">
       <div className="absolute top-1/2 right-5 sm:right-10 -translate-y-1/2 w-[250px] sm:w-[450px] h-[250px] sm:h-[450px] bg-purple-brand/10 rounded-full blur-[90px] sm:blur-[140px] pointer-events-none" />
@@ -51,8 +52,8 @@ export const AppShowcase: React.FC = () => {
               </div>
 
               <Button
-                asAnchor
-                href={siteConfig.downloadUrls.android}
+                type="button"
+                onClick={() => setShowInstallModal(true)}
                 variant="primary"
                 size="md"
                 icon={<Download className="w-4 h-4" />}
@@ -168,6 +169,7 @@ export const AppShowcase: React.FC = () => {
 
         </div>
       </div>
+      <ApkInstallGuideModal open={showInstallModal} onClose={() => setShowInstallModal(false)} />
     </section>
   );
 };

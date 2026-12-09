@@ -49,6 +49,11 @@ async function main() {
     },
   });
 
+  if (process.env.SEED_DEMO_DATA !== 'true') {
+    console.log('Demo match/player seeding is disabled (set SEED_DEMO_DATA=true to enable).');
+    return;
+  }
+
   const player1 = await prisma.user.upsert({
     where: { email: 'player1@vxa.gg' },
     update: {},
@@ -91,50 +96,7 @@ async function main() {
     },
   });
 
-  // 3. Esports Games
-  const brGame = await prisma.game.upsert({
-    where: { slug: 'free-fire-battle-royale' },
-    update: {},
-    create: {
-      slug: 'free-fire-battle-royale',
-      name: 'Free Fire Battle Royale',
-      image: '/assets/images/freefire/battle-royale.jpg',
-      gameMode: 'BATTLE_ROYALE_SQUAD',
-      playerCount: 48,
-      displayOrder: 1,
-      badge: 'FEATURED',
-    },
-  });
-
-  const csGame = await prisma.game.upsert({
-    where: { slug: 'free-fire-clash-squad' },
-    update: {},
-    create: {
-      slug: 'free-fire-clash-squad',
-      name: 'Free Fire Clash Squad',
-      image: '/assets/images/freefire/clash-squad.jpg',
-      gameMode: 'CLASH_SQUAD_4V4',
-      playerCount: 16,
-      displayOrder: 2,
-      badge: 'POPULAR',
-    },
-  });
-
-  const duelGame = await prisma.game.upsert({
-    where: { slug: 'free-fire-lone-wolf' },
-    update: {},
-    create: {
-      slug: 'free-fire-lone-wolf',
-      name: 'Free Fire 1v1 Precision Duel',
-      image: '/assets/images/freefire/esports.jpg',
-      gameMode: 'DUEL_1V1',
-      playerCount: 2,
-      displayOrder: 3,
-      badge: 'HIGH STAKES',
-    },
-  });
-
-  // 4. Matches
+  // 3. Matches
   const now = new Date();
   const today1930 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 30, 0);
   const today2030 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 30, 0);
@@ -147,8 +109,8 @@ async function main() {
     create: {
       contestId: 'VXA-FF-001',
       title: 'Free Fire Bermuda Squad Bloodbath',
+      category: 'BR_PER_KILL',
       bannerImage: '/assets/images/freefire/battle-royale.jpg',
-      gameId: brGame.id,
       gameMode: 'BATTLE_ROYALE_SQUAD',
       teamType: TeamType.SQUAD,
       map: 'Bermuda',
@@ -241,8 +203,8 @@ async function main() {
     create: {
       contestId: 'VXA-FF-002',
       title: 'Clash Squad 4v4 Strike Knockout',
+      category: 'CS_4V4',
       bannerImage: '/assets/images/freefire/clash-squad.jpg',
-      gameId: csGame.id,
       gameMode: 'CLASH_SQUAD_4V4',
       teamType: TeamType.SQUAD,
       map: 'Clock Tower / Factory',
@@ -286,6 +248,70 @@ async function main() {
         slotNumber: s,
         teamNumber: teamNum,
         position: pos,
+        status: SlotStatus.AVAILABLE,
+      },
+    });
+  }
+
+  // Match 3: BR Solo Tournament (VXA-FF-348119)
+  const today2200 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22, 0, 0);
+  const match3 = await prisma.match.upsert({
+    where: { contestId: 'VXA-FF-348119' },
+    update: {},
+    create: {
+      contestId: 'VXA-FF-348119',
+      title: 'Free Fire Bermuda BR Solo Arena #348119',
+      category: 'BR_SOLO',
+      bannerImage: '/assets/images/freefire/battle-royale.jpg',
+      gameMode: 'BATTLE_ROYALE_SOLO',
+      teamType: TeamType.SOLO,
+      map: 'Bermuda',
+      status: MatchStatus.UPCOMING,
+      matchDate: today2200,
+      matchTime: '10:00 PM IST',
+      registrationStart: new Date(Date.now() - 3600 * 1000 * 4),
+      registrationEnd: today2200,
+      entryFee: 20.0,
+      prizeAmount: 1000.0,
+      perKillPrize: 10.0,
+      totalSlots: 48,
+      filledSlots: 0,
+      version: 'Mobile Only',
+      roomId: '984119',
+      roomPassword: 'VX88',
+      roomCredentialsPublishedAt: new Date(today2200.getTime() - 15 * 60 * 1000),
+      prizeDistribution: [
+        { rank: '1st Place (Booyah)', amount: '₹500' },
+        { rank: '2nd Place', amount: '₹250' },
+        { rank: '3rd Place', amount: '₹150' },
+        { rank: '4th - 5th Place', amount: '₹50' },
+        { rank: 'Per Kill Bounty', amount: '₹10 per kill' },
+      ],
+      rules: {
+        create: [
+          { ruleText: 'Mobile devices strictly only. Emulators will be instantly disqualified.', displayOrder: 1 },
+          { ruleText: 'Room credentials unlock automatically inside the Void X Arena app 15 mins before match start.', displayOrder: 2 },
+          { ruleText: 'Single player solo format. Teaming up with opponents is strictly prohibited.', displayOrder: 3 },
+          { ruleText: 'Fair Play anti-cheat system enforced with mandatory referee match logging.', displayOrder: 4 },
+        ],
+      },
+    },
+  });
+
+  for (let s = 1; s <= 48; s++) {
+    await prisma.slot.upsert({
+      where: {
+        matchId_slotNumber: {
+          matchId: match3.id,
+          slotNumber: s,
+        },
+      },
+      update: {},
+      create: {
+        matchId: match3.id,
+        slotNumber: s,
+        teamNumber: s,
+        position: 1,
         status: SlotStatus.AVAILABLE,
       },
     });

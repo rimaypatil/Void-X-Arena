@@ -320,7 +320,6 @@ export default function AdminUsersPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Email, Free Fire UID, IGN, Username..."
               className="w-full bg-void-850 border border-void-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand font-sans"
             />
           </div>
@@ -557,7 +556,6 @@ export default function AdminUsersPage() {
                   rows={2}
                   value={killsReason}
                   onChange={(e) => setKillsReason(e.target.value)}
-                  placeholder="e.g. Verified 7 kills in Custom Match #104 referee score log..."
                   className="w-full bg-void-800 border border-void-700 rounded-xl p-2.5 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
                 />
               </div>
@@ -615,7 +613,6 @@ export default function AdminUsersPage() {
                   rows={2}
                   value={statusReason}
                   onChange={(e) => setStatusReason(e.target.value)}
-                  placeholder="e.g. Suspected emulator usage flagged by referee..."
                   className="w-full bg-void-800 border border-void-700 rounded-xl p-2.5 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
                 />
               </div>
@@ -673,7 +670,6 @@ export default function AdminUsersPage() {
                   rows={2}
                   value={adjustmentReason}
                   onChange={(e) => setAdjustmentReason(e.target.value)}
-                  placeholder="e.g. Winner payout for Custom Solo Match #102..."
                   className="w-full bg-void-800 border border-void-700 rounded-xl p-2.5 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
                 />
               </div>

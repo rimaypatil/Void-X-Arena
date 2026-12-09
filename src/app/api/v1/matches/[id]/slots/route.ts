@@ -5,6 +5,8 @@ import { prisma } from '@/lib/db/prisma';
 import { SlotService } from '@/lib/tournament/slotService';
 import { AuthMiddleware } from '@/lib/auth/middleware';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -22,6 +24,7 @@ export async function GET(
         title: true,
         teamType: true,
         totalSlots: true,
+        entryFee: true,
         status: true,
       },
     });
@@ -49,6 +52,11 @@ export async function GET(
         status: true,
         reservedByUserId: true,
         reservationExpiresAt: true,
+        joinings: {
+          where: { status: 'CONFIRMED' },
+          select: { inGameName: true, teamName: true },
+          take: 1,
+        },
       },
     });
 
@@ -68,16 +76,24 @@ export async function GET(
         position: s.position,
         status: displayStatus,
         isMine,
+        inGameName: displayStatus === 'OCCUPIED' ? s.joinings?.[0]?.inGameName || null : null,
+        teamName: displayStatus === 'OCCUPIED' ? s.joinings?.[0]?.teamName || null : null,
       };
     });
 
     const metrics = await SlotService.getAuthoritativeSlotMetrics(matchId);
 
-    return Api.success({
+    const response = Api.success({
       matchId,
+      matchTitle: match.title,
+      entryFee: Number(match.entryFee),
+      teamType: match.teamType,
+      totalSlots: match.totalSlots,
       metrics,
       slots: formattedSlots,
     });
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return response;
   } catch (error: any) {
     return Api.serverError('Failed to fetch match slot grid', error.message);
   }

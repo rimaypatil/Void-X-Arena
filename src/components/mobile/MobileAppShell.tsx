@@ -1,15 +1,52 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { WifiOff, AlertCircle, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
+import { WifiOff, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { StartupSplash } from '@/components/ui/StartupSplash';
 import { getApiUrl } from '@/lib/api/config';
 
+interface PaymentWatcherProps {
+  onVerify: (orderId: string) => void;
+  verifyingPayment: boolean;
+  hasResult: boolean;
+}
+
+/**
+ * Isolated query parameter watcher wrapped in Suspense boundary
+ * to prevent de-optimizing or suspending root layout during SSR.
+ */
+function PaymentQueryWatcher({
+  onVerify,
+  verifyingPayment,
+  hasResult,
+}: PaymentWatcherProps) {
+  const searchParams = useSearchParams();
+  const processedOrdersRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!searchParams) return;
+    const orderId = searchParams.get('order_id') || searchParams.get('orderId');
+    if (!orderId || typeof orderId !== 'string') return;
+
+    const cleanOrderId = orderId.trim();
+    if (cleanOrderId.length < 3) return;
+
+    // Prevent duplicate verification of the same order ID
+    if (processedOrdersRef.current.has(cleanOrderId)) return;
+
+    if (!verifyingPayment && !hasResult) {
+      processedOrdersRef.current.add(cleanOrderId);
+      onVerify(cleanOrderId);
+    }
+  }, [searchParams, onVerify, verifyingPayment, hasResult]);
+
+  return null;
+}
+
 export function MobileAppShell({ children }: { children?: React.ReactNode }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const [isOffline, setIsOffline] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
@@ -18,6 +55,8 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
     message: string;
     actionUrl?: string;
   } | null>(null);
+
+  const verifiedOrderIdsRef = useRef<Set<string>>(new Set());
 
   // 1. Offline Connectivity Detection
   useEffect(() => {
@@ -50,6 +89,13 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
   const handleVerifyOrderId = useCallback(
     async (orderId: string) => {
       if (!orderId || verifyingPayment) return;
+      const cleanOrderId = orderId.trim();
+      if (!cleanOrderId) return;
+
+      // Deduplicate at handler level as well
+      if (verifiedOrderIdsRef.current.has(cleanOrderId)) return;
+      verifiedOrderIdsRef.current.add(cleanOrderId);
+
       setVerifyingPayment(true);
       setVerificationResult(null);
 
@@ -57,11 +103,11 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
         const res = await fetch(getApiUrl('/api/v1/payments/verify'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId }),
+          body: JSON.stringify({ orderId: cleanOrderId }),
         });
 
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success) {
           setVerificationResult({
             success: true,
             message: 'Payment verified successfully! Your tournament slot is confirmed.',
@@ -70,14 +116,14 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
         } else {
           setVerificationResult({
             success: false,
-            message: data.error || 'Payment verification failed or was cancelled.',
+            message: data?.error || 'Payment verification failed or was cancelled.',
             actionUrl: '/arena/matches',
           });
         }
       } catch (err: any) {
         setVerificationResult({
           success: false,
-          message: err.message || 'Unable to connect to verification server.',
+          message: err?.message || 'Unable to connect to verification server.',
           actionUrl: '/arena/matches',
         });
       } finally {
@@ -87,15 +133,7 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
     [verifyingPayment]
   );
 
-  // Check URL query parameters on mount or change (e.g. redirected from payment gateway)
-  useEffect(() => {
-    const orderId = searchParams?.get('order_id') || searchParams?.get('orderId');
-    if (orderId && !verificationResult && !verifyingPayment) {
-      handleVerifyOrderId(orderId);
-    }
-  }, [searchParams, handleVerifyOrderId, verificationResult, verifyingPayment]);
-
-  // 4. Native Capacitor App Listener (Hardware & Gesture Back Button Handler)
+  // 4. Native Capacitor App Listeners (Deep Link & Hardware Back Button)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -127,19 +165,27 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
       const params = new URLSearchParams(search);
       const historyLength = window.history.length;
 
-      // 0. Special handling for Edit Profile page: Android Back returns to /arena/profile, NEVER closes app
-      if (pathname === '/arena/profile/edit') {
+      // Special handling for Support, Report, Edit Profile & Rules pages: Back returns to previous view
+      if (pathname === '/arena/support/report') {
+        router.push('/arena/support');
+        return;
+      }
+      if (pathname === '/arena/support') {
+        router.push('/arena/profile');
+        return;
+      }
+      if (pathname === '/arena/profile/edit' || pathname.startsWith('/arena/rules')) {
         router.push('/arena/profile');
         return;
       }
 
-      // 1. If currently inside a category view on /arena (e.g. /arena?category=BR_SOLO)
+      // If currently inside a category view on /arena (e.g. /arena?category=BR_SOLO)
       if (pathname === '/arena' && params.has('category')) {
         router.push('/arena');
         return;
       }
 
-      // 2. If on another screen with navigation history
+      // If on another screen with navigation history
       if (data.canGoBack && historyLength > 1) {
         window.history.back();
       } else if (pathname !== '/arena' && pathname !== '/') {
@@ -159,6 +205,13 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <PaymentQueryWatcher
+          onVerify={handleVerifyOrderId}
+          verifyingPayment={verifyingPayment}
+          hasResult={Boolean(verificationResult)}
+        />
+      </Suspense>
       <StartupSplash />
       {/* Offline Reconnection Banner */}
       {isOffline && (
@@ -224,7 +277,7 @@ export function MobileAppShell({ children }: { children?: React.ReactNode }) {
                     setVerificationResult(null);
                     router.push(verificationResult?.actionUrl || '/arena/matches');
                   }}
-                  className="w-full py-3 bg-void-800 hover:bg-void-700 text-white font-semibold rounded-xl border border-void-700 transition"
+                  className="w-full py-3 bg-void-800 hover:bg-void-750 text-white font-semibold rounded-xl border border-void-700 transition"
                 >
                   Return to Matches
                 </button>

@@ -1,17 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DistributedRateLimiter } from '@/lib/security/rateLimiter';
-
-// Configurable Allowed Origins
-const ALLOWED_ORIGINS = new Set([
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'capacitor://localhost',
-  'http://localhost',
-  'https://localhost',
-  'https://voidxarena.gg',
-  'https://www.voidxarena.gg',
-  ...(process.env.CORS_ALLOWED_ORIGINS ? process.env.CORS_ALLOWED_ORIGINS.split(',').map((s) => s.trim()) : []),
-]);
+import { applyCorsHeaders, handleCorsPreflight } from '@/lib/api/cors';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -22,19 +11,7 @@ export async function middleware(request: NextRequest) {
 
   // 1. CORS Preflight Handling for API Routes
   if (request.method === 'OPTIONS' && pathname.startsWith('/api')) {
-    const isAllowed = !origin || ALLOWED_ORIGINS.has(origin);
-    const preflightHeaders = new Headers({
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, x-webhook-signature, x-webhook-timestamp, x-cf-signature, x-cf-timestamp',
-      'Access-Control-Max-Age': '86400',
-    });
-
-    if (isAllowed && origin) {
-      preflightHeaders.set('Access-Control-Allow-Origin', origin);
-      preflightHeaders.set('Access-Control-Allow-Credentials', 'true');
-    }
-
-    return new NextResponse(null, { status: 204, headers: preflightHeaders });
+    return handleCorsPreflight(request);
   }
 
   // 2. Maintenance Mode Interception (Zero DB queries — reads runtime environment / cached flag)
@@ -101,9 +78,8 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
 
   // Inject CORS
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    response.headers.set('Access-Control-Allow-Origin', origin);
-    response.headers.set('Access-Control-Allow-Credentials', 'true');
+  if (pathname.startsWith('/api') || origin) {
+    applyCorsHeaders(response.headers, origin);
   }
 
   // Inject RateLimit Headers if evaluated
@@ -116,12 +92,12 @@ export async function middleware(request: NextRequest) {
   // Inject Production Security Headers (CSP initially in Report-Only mode to protect payment redirects)
   const cspHeader = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://sdk.cashfree.com",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https://*",
-    "connect-src 'self' https://api.cashfree.com https://sandbox.cashfree.com https://*",
-    "frame-src 'self' https://sdk.cashfree.com",
+    "connect-src 'self' https://api.tranzupi.com https://*",
+    "frame-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

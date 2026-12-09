@@ -4,7 +4,8 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Flame } from 'lucide-react';
-import { getApiUrl } from '@/lib/api/config';
+import { Browser } from '@capacitor/browser';
+import { getApiUrl, isNativeMobileApp } from '@/lib/api/config';
 
 export interface BannerItem {
   id: string;
@@ -18,6 +19,21 @@ export interface BannerItem {
   isActive?: boolean;
 }
 
+const TELEGRAM_BANNER: BannerItem = {
+  id: 'telegram-community',
+  title: 'JOIN OUR OFFICIAL TELEGRAM CHANNEL',
+  subtitle: 'Get instant custom room alerts, giveaway notifications, and connect with 10k+ contenders.',
+  badge: 'JOIN COMMUNITY',
+  ctaText: 'Join Telegram',
+  imageUrl: '/assets/images/banners/telegram-community.jpg',
+  linkUrl:
+    process.env.NEXT_PUBLIC_TELEGRAM_LINK ||
+    process.env.NEXT_PUBLIC_TELEGRAM_URL ||
+    'https://t.me/voidxarena',
+  displayOrder: 2,
+  isActive: true,
+};
+
 const DEFAULT_BANNERS: BannerItem[] = [
   {
     id: 'default-1',
@@ -30,6 +46,7 @@ const DEFAULT_BANNERS: BannerItem[] = [
     displayOrder: 1,
     isActive: true,
   },
+  TELEGRAM_BANNER,
   {
     id: 'default-2',
     title: 'Weekend Clash Squad 4v4 Tournament',
@@ -38,7 +55,7 @@ const DEFAULT_BANNERS: BannerItem[] = [
     ctaText: 'View Matches',
     imageUrl: '/assets/images/freefire/clash-squad.jpg',
     linkUrl: '/arena',
-    displayOrder: 2,
+    displayOrder: 3,
     isActive: true,
   },
   {
@@ -49,7 +66,7 @@ const DEFAULT_BANNERS: BannerItem[] = [
     ctaText: 'Join Tournament',
     imageUrl: '/assets/images/freefire/battle-royale.jpg',
     linkUrl: '/arena',
-    displayOrder: 3,
+    displayOrder: 4,
     isActive: true,
   },
   {
@@ -60,7 +77,7 @@ const DEFAULT_BANNERS: BannerItem[] = [
     ctaText: 'Check Wallet',
     imageUrl: '/assets/images/arena/hero-arena-banner.jpg',
     linkUrl: '/arena/wallet',
-    displayOrder: 4,
+    displayOrder: 5,
     isActive: true,
   },
   {
@@ -71,7 +88,7 @@ const DEFAULT_BANNERS: BannerItem[] = [
     ctaText: 'View Standings',
     imageUrl: '/assets/images/gaming-retro-bg.jpg',
     linkUrl: '/arena/results',
-    displayOrder: 5,
+    displayOrder: 6,
     isActive: true,
   },
 ];
@@ -104,7 +121,16 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           const activeOnly = json.data.filter((b: BannerItem) => b.isActive !== false);
           if (activeOnly.length > 0) {
-            setBanners(activeOnly);
+            const hasTelegram = activeOnly.some(
+              (b: BannerItem) => b.id === 'telegram-community' || (b.linkUrl || '').includes('t.me')
+            );
+            if (hasTelegram) {
+              setBanners(activeOnly);
+            } else {
+              const merged = [...activeOnly];
+              merged.splice(Math.min(1, merged.length), 0, TELEGRAM_BANNER);
+              setBanners(merged);
+            }
           }
         }
       }
@@ -277,7 +303,7 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
   };
 
   // Banner destination link click handler
-  const handleBannerClick = (banner: BannerItem) => {
+  const handleBannerClick = async (banner: BannerItem) => {
     if (wasDraggingRef.current) {
       wasDraggingRef.current = false;
       return;
@@ -286,7 +312,11 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
     const targetUrl = banner.linkUrl || '/arena';
 
     if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (isNativeMobileApp()) {
+        await Browser.open({ url: targetUrl });
+      } else {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      }
     } else {
       router.push(targetUrl);
     }
@@ -302,7 +332,7 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
       className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-purple-brand/25 via-void-850 to-void-900 border border-purple-brand/40 shadow-purple-sm select-none outline-none focus:ring-1 focus:ring-purple-brand"
     >
       <div
-        className="relative min-h-[160px] sm:min-h-[180px] w-full overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y"
+        className="relative min-h-[170px] sm:min-h-[210px] md:min-h-[260px] lg:min-h-[290px] w-full overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -323,7 +353,7 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
                 key={b.id}
                 aria-hidden={index !== currentIndex}
                 onClick={() => handleBannerClick(b)}
-                className="min-w-full w-full flex-shrink-0 relative flex items-center p-4 sm:p-5 sm:px-6 min-h-[160px] sm:min-h-[180px] cursor-pointer"
+                className="min-w-full w-full flex-shrink-0 relative flex items-center p-4 sm:p-6 md:p-8 lg:p-10 min-h-[170px] sm:min-h-[210px] md:min-h-[260px] lg:min-h-[290px] cursor-pointer"
               >
                 {/* Background Image */}
                 <div className="absolute inset-0 z-0">
@@ -333,7 +363,7 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
                     fill
                     priority={index === 0}
                     loading={index === 0 ? 'eager' : 'lazy'}
-                    sizes="(max-width: 768px) 100vw, 480px"
+                    sizes="(max-width: 768px) 100vw, 1200px"
                     className="object-cover object-center filter brightness-[0.35] contrast-[1.1]"
                     onError={(e: any) => {
                       e.target.src = '/assets/images/freefire/esports.jpg';
@@ -343,9 +373,9 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
                 </div>
 
                 {/* Banner Content & CTA */}
-                <div className="relative z-20 w-full pr-14 sm:pr-16">
+                <div className="relative z-20 w-full pr-14 sm:pr-20 md:pr-24">
                   {/* Badge / Tag */}
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-void-900/90 border border-purple-brand/50 text-[9px] sm:text-[10px] font-display font-black text-purple-bright mb-2 shadow-purple-sm">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-void-900/90 border border-purple-brand/50 text-[9px] sm:text-[10px] md:text-xs font-display font-black text-purple-bright mb-2 shadow-purple-sm">
                     <Flame className="w-3 h-3 text-purple-bright shrink-0" />
                     <span className="uppercase tracking-wider">
                       {b.badge || 'PROMOTIONAL ARENA'}
@@ -353,15 +383,22 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
                   </div>
 
                   {/* Headline */}
-                  <h2 className="font-display font-black text-base sm:text-xl text-void-100 uppercase tracking-tight leading-snug drop-shadow-md">
+                  <h2 className="font-display font-black text-base sm:text-xl md:text-2xl lg:text-3xl text-void-100 uppercase tracking-tight leading-snug drop-shadow-md">
                     {b.title}
                   </h2>
 
                   {/* Subtitle / Description */}
                   {b.subtitle && (
-                    <p className="text-[11px] sm:text-xs text-void-300 mt-1 max-w-sm leading-relaxed line-clamp-2">
+                    <p className="text-[11px] sm:text-xs md:text-sm text-void-300 mt-1 max-w-xl leading-relaxed line-clamp-2 md:line-clamp-3">
                       {b.subtitle}
                     </p>
+                  )}
+
+                  {/* Optional Desktop Action CTA */}
+                  {b.ctaText && (
+                    <div className="mt-3.5 hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-purple-brand hover:bg-purple-hover text-white text-xs font-display font-black uppercase tracking-wider shadow-purple-sm transition-all">
+                      <span>{b.ctaText}</span>
+                    </div>
                   )}
                 </div>
               </div>

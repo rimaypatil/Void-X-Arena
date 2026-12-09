@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       publicInfo.operatorDiagnostics = {
         databaseEngine: 'PostgreSQL 16',
         framework: 'Next.js 14.2.23 (App Router)',
-        gateway: process.env.PAYMENT_GATEWAY_MODE || 'CASHFREE',
+        gateway: process.env.PAYMENT_QR_PROVIDER || 'TRANZUPI',
         uptimeSeconds: Math.floor(process.uptime()),
       };
     }

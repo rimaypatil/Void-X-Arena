@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_female_01" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#082f49"/>
+      <stop offset="50%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </linearGradient>
+    <linearGradient id="cyan_female_01" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bg_female_01)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#06b6d4" stroke-width="2" opacity="0.4"/>
+  <!-- Shoulder Suit -->
+  <path d="M45 180 C45 142 65 130 100 130 C135 130 155 142 155 180 Z" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5"/>
+  <!-- Hair Back -->
+  <path d="M52 60 C45 90 50 130 65 145 M148 60 C155 90 150 130 135 145" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round"/>
+  <!-- Head -->
+  <path d="M70 65 C70 38 82 28 100 28 C118 28 130 38 130 65 C130 95 116 110 100 110 C84 110 70 95 70 65 Z" fill="#1e293b"/>
+  <!-- High Cyber Hair Bangs -->
+  <path d="M65 50 C70 30 90 22 100 22 C120 22 135 30 140 50 C125 42 110 40 100 40 C90 40 75 42 65 50 Z" fill="#0284c7"/>
+  <!-- Cyan Eye Visor -->
+  <polygon points="74,62 126,62 120,78 100,82 80,78" fill="url(#cyan_female_01)"/>
+  <line x1="76" y1="70" x2="124" y2="70" stroke="#ffffff" stroke-width="2"/>
+  <!-- Lower Headset Mic -->
+  <path d="M125 75 L135 90 L115 98" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round"/>
+</svg>

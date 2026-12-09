@@ -5,11 +5,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Download, Menu, X, ChevronRight } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/ui/Button';
+import { ApkInstallGuideModal } from '@/components/ApkInstallGuideModal';
 
 export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
+  const [showInstallModal, setShowInstallModal] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -123,8 +125,8 @@ export const Navbar: React.FC = () => {
 
             {/* Download App CTA */}
             <Button
-              asAnchor
-              href="#app-download"
+              type="button"
+              onClick={() => setShowInstallModal(true)}
               variant="primary"
               size="sm"
               icon={<Download className="w-3.5 h-3.5" />}
@@ -189,11 +191,13 @@ export const Navbar: React.FC = () => {
                 </div>
 
                 <Button
-                  asAnchor
-                  href="#app-download"
+                  type="button"
                   variant="primary"
                   size="md"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowInstallModal(true);
+                  }}
                   icon={<Download className="w-4 h-4" />}
                   className="w-full !min-h-[40px] !text-xs"
                 >
@@ -204,6 +208,7 @@ export const Navbar: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+      <ApkInstallGuideModal open={showInstallModal} onClose={() => setShowInstallModal(false)} />
     </>
   );
 };

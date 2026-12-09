@@ -68,10 +68,10 @@ async function runAcceptanceSuite() {
   // A3: Content Security Policy & Security Headers
   assert(
     middlewareContent.includes('Content-Security-Policy-Report-Only') &&
-    middlewareContent.includes('https://sdk.cashfree.com') &&
+    middlewareContent.includes('https://api.tranzupi.com') &&
     middlewareContent.includes('X-Frame-Options') &&
     middlewareContent.includes('X-Content-Type-Options'),
-    'Middleware sets CSP-Report-Only with Cashfree & Google Fonts allowances and standard security headers'
+    'Middleware sets CSP-Report-Only with TransUPI & Google Fonts allowances and standard security headers'
   );
 
   // A4: Secret Scanner Execution

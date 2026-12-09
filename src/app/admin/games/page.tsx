@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { BannerPicker } from '@/components/admin/BannerPicker';
 
 interface GameItem {
   id: string;
@@ -312,7 +313,7 @@ export default function AdminGamesPage() {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-lg w-full p-6 rounded-2xl bg-void-900 border border-void-700 shadow-2xl">
+          <div className="max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 rounded-2xl bg-void-900 border border-void-700 shadow-2xl">
             <h3 className="text-base font-display font-black text-void-100 uppercase mb-4">
               {editingGame ? `Edit Game: ${editingGame.name}` : 'Add Esports Game Card'}
             </h3>
@@ -328,7 +329,6 @@ export default function AdminGamesPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Free Fire Battle Royale"
                     className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
                   />
                 </div>
@@ -342,23 +342,17 @@ export default function AdminGamesPage() {
                     required
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
-                    placeholder="e.g. free-fire-battle-royale"
                     className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-                  Banner Image URL (Asset Path or Web URL)
-                </label>
-                <input
-                  type="text"
-                  required
+                <BannerPicker
                   value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                  placeholder="/assets/images/freefire/battle-royale.jpg"
-                  className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
+                  onChange={setImage}
+                  disabled={submitting}
+                  label="Banner Image URL (Asset Path or Web URL)"
                 />
               </div>
 
@@ -372,7 +366,6 @@ export default function AdminGamesPage() {
                     required
                     value={gameMode}
                     onChange={(e) => setGameMode(e.target.value)}
-                    placeholder="e.g. BATTLE_ROYALE_SQUAD"
                     className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
                   />
                 </div>
@@ -414,7 +407,6 @@ export default function AdminGamesPage() {
                     type="text"
                     value={badge}
                     onChange={(e) => setBadge(e.target.value)}
-                    placeholder="e.g. FEATURED, POPULAR"
                     className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 uppercase focus:outline-none focus:border-purple-brand"
                   />
                 </div>

@@ -1,14 +1,16 @@
-import { prisma } from '@/lib/db/prisma';
+import { prisma, withDbRetry } from '@/lib/db/prisma';
 import { MatchStatus, SlotStatus, TeamType, Prisma } from '@prisma/client';
 import { SlotService } from './slotService';
 import { AdminAuditService } from '@/lib/audit/adminAudit';
 import { MatchCancellationService } from './matchCancellation';
+import { isAssignableTournamentCategory, TournamentCategory } from './categories';
+import { parseIstScheduleToDate } from '@/lib/time/ist';
 
 export interface CreateMatchInput {
   contestId: string;
   title: string;
+  category?: TournamentCategory;
   bannerImage: string;
-  gameId: string;
   gameMode: string;
   teamType?: TeamType;
   matchType?: string;
@@ -30,8 +32,8 @@ export interface CreateMatchInput {
 
 export interface UpdateMatchInput {
   title?: string;
+  category?: TournamentCategory;
   bannerImage?: string;
-  gameId?: string;
   gameMode?: string;
   teamType?: TeamType;
   matchType?: string;
@@ -43,8 +45,10 @@ export interface UpdateMatchInput {
   entryFee?: number;
   prizeAmount?: number;
   perKillPrize?: number | null;
+  totalSlots?: number;
   version?: string;
   prizeDistribution?: any;
+  rules?: Array<{ ruleText: string; displayOrder?: number }>;
   roomId?: string | null;
   roomPassword?: string | null;
 }
@@ -55,20 +59,20 @@ export class AdminMatchService {
    */
   static async listMatches(params: {
     status?: string;
-    gameId?: string;
+    category?: string;
     page?: number;
     limit?: number;
     search?: string;
   }) {
-    const { status, gameId, page = 1, limit = 20, search } = params;
+    const { status, category, page = 1, limit = 20, search } = params;
     const skip = (page - 1) * limit;
 
     const where: Prisma.MatchWhereInput = {};
     if (status && status !== 'ALL') {
       where.status = status as MatchStatus;
     }
-    if (gameId && gameId !== 'ALL') {
-      where.gameId = gameId;
+    if (category && category !== 'ALL' && category !== 'ALL_ARENAS') {
+      where.category = category;
     }
     if (search && search.trim().length > 0) {
       where.OR = [
@@ -77,31 +81,35 @@ export class AdminMatchService {
       ];
     }
 
-    const [matches, total] = await Promise.all([
-      prisma.match.findMany({
-        where,
-        orderBy: { matchDate: 'desc' },
-        skip,
-        take: limit,
-        include: {
-          game: { select: { id: true, name: true, image: true, badge: true } },
-          _count: {
-            select: {
-              slots: true,
-              joinings: { where: { status: 'CONFIRMED' } },
+    const [matches, total] = await withDbRetry(
+      () =>
+        Promise.all([
+          prisma.match.findMany({
+            where,
+            orderBy: { matchDate: 'desc' },
+            skip,
+            take: limit,
+            include: {
+              _count: {
+                select: {
+                  slots: true,
+                  joinings: { where: { status: 'CONFIRMED' } },
+                },
+              },
+              result: { select: { id: true, status: true, publishedAt: true } },
             },
-          },
-          result: { select: { id: true, status: true, publishedAt: true } },
-        },
-      }),
-      prisma.match.count({ where }),
-    ]);
+          }),
+          prisma.match.count({ where }),
+        ]),
+      { operationName: 'AdminMatchService.listMatches', isIdempotent: true }
+    );
 
     return {
       matches: matches.map((m) => ({
         id: m.id,
         contestId: m.contestId,
         title: m.title,
+        category: (m.category as TournamentCategory) || 'ALL_ARENAS',
         bannerImage: m.bannerImage,
         gameMode: m.gameMode,
         teamType: m.teamType,
@@ -117,7 +125,6 @@ export class AdminMatchService {
         confirmedPlayersCount: m._count.joinings,
         roomId: m.roomId,
         roomPassword: m.roomPassword,
-        game: m.game,
         result: m.result,
         createdAt: m.createdAt.toISOString(),
       })),
@@ -134,33 +141,36 @@ export class AdminMatchService {
    * Retrieves complete match detail including slots, participants, rules, and result summary.
    */
   static async getMatchDetail(matchId: string) {
-    const match = await prisma.match.findUnique({
-      where: { id: matchId },
-      include: {
-        game: true,
-        rules: { orderBy: { displayOrder: 'asc' } },
-        slots: {
-          orderBy: { slotNumber: 'asc' },
+    const match = await withDbRetry(
+      () =>
+        prisma.match.findUnique({
+          where: { id: matchId },
           include: {
-            reservedByUser: {
-              select: { id: true, username: true, gameName: true, gameUid: true },
+            rules: { orderBy: { displayOrder: 'asc' } },
+            slots: {
+              orderBy: { slotNumber: 'asc' },
+              include: {
+                reservedByUser: {
+                  select: { id: true, username: true, gameName: true, gameUid: true },
+                },
+              },
+            },
+            joinings: {
+              orderBy: { teamNumber: 'asc' },
+              include: {
+                user: { select: { id: true, username: true, email: true, phone: true } },
+                payments: { select: { id: true, orderId: true, amount: true, status: true, createdAt: true } },
+              },
+            },
+            result: {
+              include: {
+                players: { orderBy: { rank: 'asc' } },
+              },
             },
           },
-        },
-        joinings: {
-          orderBy: { teamNumber: 'asc' },
-          include: {
-            user: { select: { id: true, username: true, email: true, phone: true } },
-            payments: { select: { id: true, orderId: true, amount: true, status: true, createdAt: true } },
-          },
-        },
-        result: {
-          include: {
-            players: { orderBy: { rank: 'asc' } },
-          },
-        },
-      },
-    });
+        }),
+      { operationName: 'AdminMatchService.getMatchDetail', isIdempotent: true }
+    );
 
     if (!match) {
       throw new Error(`Match with ID ${matchId} not found.`);
@@ -170,11 +180,30 @@ export class AdminMatchService {
 
     return {
       ...match,
+      category: (match.category as TournamentCategory) || 'ALL_ARENAS',
       entryFee: Number(match.entryFee),
       prizeAmount: Number(match.prizeAmount),
       perKillPrize: match.perKillPrize ? Number(match.perKillPrize) : null,
       slotMetrics,
     };
+  }
+
+  /**
+   * Builds the authoritative Slot matrix rows for a match: 1 Slot = 1 Bookable Entry Seat
+   * (SOLO = 1 player, DUO/SQUAD = 1 entire team booked by Team Leader).
+   */
+  private static buildSlotMatrix(matchId: string, _teamType: TeamType, totalSlots: number) {
+    const slotsData = [];
+    for (let s = 1; s <= totalSlots; s++) {
+      slotsData.push({
+        matchId,
+        slotNumber: s,
+        teamNumber: s,
+        position: 1,
+        status: SlotStatus.AVAILABLE,
+      });
+    }
+    return slotsData;
   }
 
   /**
@@ -189,31 +218,25 @@ export class AdminMatchService {
       throw new Error(`Contest ID "${data.contestId}" already exists. Must be unique.`);
     }
 
-    // Verify game exists
-    const game = await prisma.game.findUnique({ where: { id: data.gameId } });
-    if (!game) {
-      throw new Error(`Esports Game ID "${data.gameId}" not found.`);
-    }
-
-    // Determine team size for slot generation (Squad = 4, Duo = 2, Solo = 1)
-    const teamSize = data.teamType === 'SQUAD' ? 4 : data.teamType === 'DUO' ? 2 : 1;
+    const effectiveTeamType = data.teamType || TeamType.SOLO;
+    const authoritativeMatchDate = parseIstScheduleToDate(data.matchDate, data.matchTime);
 
     const match = await prisma.$transaction(async (tx) => {
       const created = await tx.match.create({
         data: {
           contestId: data.contestId,
           title: data.title,
+          category: data.category || 'ALL_ARENAS',
           bannerImage: data.bannerImage,
-          gameId: data.gameId,
           gameMode: data.gameMode,
-          teamType: data.teamType || TeamType.SOLO,
+          teamType: effectiveTeamType,
           matchType: data.matchType || 'CLASSIC_CUSTOM',
           map: data.map,
           status: MatchStatus.DRAFT,
-          matchDate: new Date(data.matchDate),
+          matchDate: authoritativeMatchDate,
           matchTime: data.matchTime,
           registrationStart: new Date(data.registrationStart),
-          registrationEnd: new Date(data.registrationEnd),
+          registrationEnd: authoritativeMatchDate,
           entryFee: data.entryFee,
           prizeAmount: data.prizeAmount,
           perKillPrize: data.perKillPrize ?? null,
@@ -234,23 +257,12 @@ export class AdminMatchService {
         },
       });
 
-      // Initialize all slot records
-      const slotsData = [];
-      for (let s = 1; s <= data.totalSlots; s++) {
-        const teamNumber = Math.ceil(s / teamSize);
-        const position = ((s - 1) % teamSize) + 1;
-        slotsData.push({
-          matchId: created.id,
-          slotNumber: s,
-          teamNumber,
-          position,
-          status: SlotStatus.AVAILABLE,
+      const slotsData = AdminMatchService.buildSlotMatrix(created.id, effectiveTeamType, data.totalSlots);
+      if (slotsData.length > 0) {
+        await tx.slot.createMany({
+          data: slotsData,
         });
       }
-
-      await tx.slot.createMany({
-        data: slotsData,
-      });
 
       return created;
     });
@@ -284,28 +296,130 @@ export class AdminMatchService {
       throw new Error(`Cannot update a ${existing.status} match.`);
     }
 
-    const updated = await prisma.match.update({
-      where: { id: matchId },
-      data: {
-        title: data.title,
-        bannerImage: data.bannerImage,
-        gameId: data.gameId,
-        gameMode: data.gameMode,
-        teamType: data.teamType,
-        matchType: data.matchType,
-        map: data.map,
-        matchDate: data.matchDate ? new Date(data.matchDate) : undefined,
-        matchTime: data.matchTime,
-        registrationStart: data.registrationStart ? new Date(data.registrationStart) : undefined,
-        registrationEnd: data.registrationEnd ? new Date(data.registrationEnd) : undefined,
-        entryFee: data.entryFee !== undefined ? data.entryFee : undefined,
-        prizeAmount: data.prizeAmount !== undefined ? data.prizeAmount : undefined,
-        perKillPrize: data.perKillPrize !== undefined ? data.perKillPrize : undefined,
-        version: data.version,
-        prizeDistribution: data.prizeDistribution !== undefined ? data.prizeDistribution : undefined,
-        roomId: data.roomId !== undefined ? data.roomId : undefined,
-        roomPassword: data.roomPassword !== undefined ? data.roomPassword : undefined,
-      },
+    if (data.category !== undefined && !isAssignableTournamentCategory(data.category)) {
+      throw new Error('Invalid tournament category. Please select a specific game mode category.');
+    }
+
+    const nextTeamType = data.teamType ?? existing.teamType;
+    const nextTotalSlots = data.totalSlots ?? existing.totalSlots;
+    const teamTypeChanged = data.teamType !== undefined && data.teamType !== existing.teamType;
+    const totalSlotsChanged = data.totalSlots !== undefined && data.totalSlots !== existing.totalSlots;
+
+    if (nextTotalSlots <= 0) {
+      throw new Error('Total slots must be greater than 0.');
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (teamTypeChanged || totalSlotsChanged) {
+        const [occupiedSlots, confirmedJoinings] = await Promise.all([
+          tx.slot.count({
+            where: {
+              matchId,
+              status: { not: SlotStatus.AVAILABLE },
+            },
+          }),
+          tx.joining.count({
+            where: {
+              matchId,
+              status: 'CONFIRMED',
+            },
+          }),
+        ]);
+
+        if (teamTypeChanged && (occupiedSlots > 0 || confirmedJoinings > 0)) {
+          throw new Error('Cannot change team format after players have already joined slots.');
+        }
+
+        if (occupiedSlots === 0 && confirmedJoinings === 0) {
+          await tx.slot.deleteMany({ where: { matchId } });
+          const slotsData = AdminMatchService.buildSlotMatrix(matchId, nextTeamType, nextTotalSlots);
+          if (slotsData.length > 0) {
+            await tx.slot.createMany({ data: slotsData });
+          }
+        } else if (totalSlotsChanged && !teamTypeChanged) {
+          if (nextTotalSlots < existing.totalSlots) {
+            const occupiedAboveTarget = await tx.slot.count({
+              where: {
+                matchId,
+                slotNumber: { gt: nextTotalSlots },
+                status: { not: SlotStatus.AVAILABLE },
+              },
+            });
+            if (occupiedAboveTarget > 0) {
+              throw new Error(
+                `Cannot reduce total slots to ${nextTotalSlots} because higher slot numbers are already occupied.`
+              );
+            }
+            await tx.slot.deleteMany({
+              where: {
+                matchId,
+                slotNumber: { gt: nextTotalSlots },
+              },
+            });
+          } else if (nextTotalSlots > existing.totalSlots) {
+            const fullMatrix = AdminMatchService.buildSlotMatrix(matchId, nextTeamType, nextTotalSlots);
+            const newSlots = fullMatrix.filter((s) => s.slotNumber > existing.totalSlots);
+            if (newSlots.length > 0) {
+              await tx.slot.createMany({ data: newSlots });
+            }
+          }
+        }
+      }
+
+      if (data.rules && Array.isArray(data.rules)) {
+        await tx.matchRule.deleteMany({ where: { matchId } });
+        if (data.rules.length > 0) {
+          await tx.matchRule.createMany({
+            data: data.rules.map((r, idx) => ({
+              matchId,
+              ruleText: r.ruleText,
+              displayOrder: r.displayOrder ?? idx + 1,
+              isActive: true,
+            })),
+          });
+        }
+      }
+
+      const baseGameMode = data.gameMode ?? existing.gameMode;
+      const syncedGameMode =
+        teamTypeChanged && /^BATTLE_ROYALE_(SOLO|DUO|SQUAD)$/i.test(baseGameMode)
+          ? `BATTLE_ROYALE_${nextTeamType}`
+          : data.gameMode;
+
+      const scheduleChanged = data.matchDate !== undefined || data.matchTime !== undefined;
+      const authoritativeMatchDate = scheduleChanged
+        ? parseIstScheduleToDate(data.matchDate ?? existing.matchDate, data.matchTime ?? existing.matchTime)
+        : undefined;
+
+      return tx.match.update({
+        where: { id: matchId },
+        data: {
+          title: data.title,
+          category: data.category !== undefined ? data.category : undefined,
+          bannerImage: data.bannerImage,
+          gameMode: syncedGameMode,
+          teamType: data.teamType,
+          matchType: data.matchType,
+          map: data.map,
+          matchDate: authoritativeMatchDate,
+          matchTime: data.matchTime,
+          registrationStart: data.registrationStart ? new Date(data.registrationStart) : undefined,
+          registrationEnd: data.registrationEnd
+            ? new Date(data.registrationEnd)
+            : authoritativeMatchDate,
+          entryFee: data.entryFee !== undefined ? data.entryFee : undefined,
+          prizeAmount: data.prizeAmount !== undefined ? data.prizeAmount : undefined,
+          perKillPrize: data.perKillPrize !== undefined ? data.perKillPrize : undefined,
+          version: data.version,
+          totalSlots: data.totalSlots !== undefined ? data.totalSlots : undefined,
+          prizeDistribution: data.prizeDistribution !== undefined ? data.prizeDistribution : undefined,
+          roomId: data.roomId !== undefined ? data.roomId : undefined,
+          roomPassword: data.roomPassword !== undefined ? data.roomPassword : undefined,
+        },
+        include: {
+          rules: { orderBy: { displayOrder: 'asc' } },
+        },
+      });
     });
 
     await AdminAuditService.record({
@@ -317,6 +431,29 @@ export class AdminMatchService {
     });
 
     return updated;
+  }
+
+  /**
+   * Authoritative match cancellation and atomic wallet refund wrapper.
+   */
+  static async cancelMatchAndRefund(matchId: string, adminUserId: string, reason: string) {
+    const cancelResult = await MatchCancellationService.cancelMatchWithRefunds({
+      matchId,
+      adminUserId,
+      reason: reason || 'Cancelled by administrator',
+    });
+
+    if (!cancelResult.alreadyCancelled) {
+      await AdminAuditService.record({
+        action: 'MATCH_CANCELLED',
+        actorId: adminUserId,
+        entityType: 'MATCH',
+        entityId: matchId,
+        details: { cancelResult, reason },
+      });
+    }
+
+    return cancelResult;
   }
 
   /**
@@ -332,7 +469,10 @@ export class AdminMatchService {
   }) {
     const { matchId, newStatus, adminUserId, reason, roomId, roomPassword } = params;
 
-    const match = await prisma.match.findUnique({ where: { id: matchId } });
+    const match = await withDbRetry(
+      () => prisma.match.findUnique({ where: { id: matchId } }),
+      { operationName: 'AdminMatchService.transitionStatus.findUnique', isIdempotent: true }
+    );
     if (!match) {
       throw new Error(`Match ${matchId} not found.`);
     }
@@ -344,18 +484,11 @@ export class AdminMatchService {
 
     // Handle CANCELLED transition via authoritative cancellation service (with refunds)
     if (newStatus === MatchStatus.CANCELLED) {
-      const cancelResult = await MatchCancellationService.cancelMatchWithRefunds({
+      const cancelResult = await AdminMatchService.cancelMatchAndRefund(
         matchId,
         adminUserId,
-        reason: reason || 'Cancelled by administrator',
-      });
-      await AdminAuditService.record({
-        action: 'MATCH_CANCELLED',
-        actorId: adminUserId,
-        entityType: 'MATCH',
-        entityId: matchId,
-        details: { cancelResult, reason },
-      });
+        reason || 'Cancelled by administrator'
+      );
       const cancelledMatch = await prisma.match.findUnique({ where: { id: matchId } });
       return { match: cancelledMatch, cancelResult };
     }
@@ -371,10 +504,14 @@ export class AdminMatchService {
       }
     }
 
-    const updated = await prisma.match.update({
-      where: { id: matchId },
-      data: updateData,
-    });
+    const updated = await withDbRetry(
+      () =>
+        prisma.match.update({
+          where: { id: matchId },
+          data: updateData,
+        }),
+      { operationName: 'AdminMatchService.transitionStatus.update', isIdempotent: true }
+    );
 
     let actionEvent: any = 'MATCH_UPDATED';
     if (newStatus === MatchStatus.UPCOMING && match.status === MatchStatus.DRAFT) actionEvent = 'MATCH_PUBLISHED';
@@ -408,7 +545,10 @@ export class AdminMatchService {
   }) {
     const { matchId, roomId, roomPassword, adminUserId } = params;
 
-    const match = await prisma.match.findUnique({ where: { id: matchId } });
+    const match = await withDbRetry(
+      () => prisma.match.findUnique({ where: { id: matchId } }),
+      { operationName: 'AdminMatchService.transitionStatus.findUnique', isIdempotent: true }
+    );
     if (!match) {
       throw new Error(`Match ${matchId} not found.`);
     }
@@ -456,15 +596,6 @@ export class AdminMatchService {
     const match = await prisma.match.findUnique({
       where: { id: val.matchId },
       include: {
-        game: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            image: true,
-            badge: true,
-          },
-        },
         rules: {
           where: { isActive: true },
           orderBy: { displayOrder: 'asc' },
@@ -492,6 +623,7 @@ export class AdminMatchService {
       id: match.id,
       contestId: match.contestId,
       title: match.title,
+      category: (match.category as TournamentCategory) || 'ALL_ARENAS',
       bannerImage: match.bannerImage,
       gameMode: match.gameMode,
       teamType: match.teamType,
@@ -510,7 +642,6 @@ export class AdminMatchService {
       confirmedPlayersCount: match._count.joinings,
       version: match.version,
       prizeDistribution: match.prizeDistribution,
-      game: match.game,
       rules: match.rules,
     };
   }

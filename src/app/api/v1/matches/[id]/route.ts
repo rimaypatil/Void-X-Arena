@@ -2,33 +2,41 @@ import { NextRequest } from 'next/server';
 
 import { Api } from '@/lib/api/response';
 import { ErrorCodes } from '@/lib/api/errors';
-import { prisma } from '@/lib/db/prisma';
+import { prisma, withDbRetry } from '@/lib/db/prisma';
 import { AuthMiddleware } from '@/lib/auth/middleware';
 import { RoomCredentialsPolicy } from '@/lib/security/roomPolicy';
+import { syncMatchLifecycles } from '@/lib/matches/matchLifecycle';
+import { parseIstScheduleToDate } from '@/lib/time/ist';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    await syncMatchLifecycles();
     const matchId = params.id;
 
-    const match = await prisma.match.findUnique({
-      where: { id: matchId },
-      include: {
-        game: true,
-        rules: {
-          where: { isActive: true },
-          orderBy: { displayOrder: 'asc' },
-        },
-        _count: {
-          select: {
-            slots: true,
-            joinings: { where: { status: 'CONFIRMED' } },
+    const match = await withDbRetry(
+      () =>
+        prisma.match.findUnique({
+          where: { id: matchId },
+          include: {
+            rules: {
+              where: { isActive: true },
+              orderBy: { displayOrder: 'asc' },
+            },
+            _count: {
+              select: {
+                slots: true,
+                joinings: { where: { status: 'CONFIRMED' } },
+              },
+            },
           },
-        },
-      },
-    });
+        }),
+      { operationName: 'api.matches[id].GET', isIdempotent: true }
+    );
 
     if (!match) {
       return Api.notFound('Match fixture not found.', ErrorCodes.MATCH_NOT_FOUND);
@@ -67,7 +75,7 @@ export async function GET(
         roomEligibilityResult = RoomCredentialsPolicy.checkEligibility({
           joiningStatus: userHasConfirmedJoining ? 'CONFIRMED' : null,
           userStatus,
-          matchStartTime: match.matchDate,
+          matchStartTime: parseIstScheduleToDate(match.matchDate, match.matchTime),
           matchStatus: match.status,
         });
 
@@ -83,9 +91,18 @@ export async function GET(
 
     const sanitizedMatch = RoomCredentialsPolicy.sanitizeMatchPublic(match);
 
-    return Api.success({
+    const userConfirmedJoining = authUser
+      ? (await prisma.joining.findFirst({
+          where: { matchId: match.id, status: 'CONFIRMED', userId: authUser.userId },
+          include: { slot: { select: { slotNumber: true } } },
+        }))
+      : null;
+
+    const response = Api.success({
       match: {
         ...sanitizedMatch,
+        filledSlots: match._count?.joinings ?? match.filledSlots,
+        category: match.category || 'ALL_ARENAS',
         entryFee: Number(match.entryFee),
         prizeAmount: Number(match.prizeAmount),
         perKillPrize: match.perKillPrize ? Number(match.perKillPrize) : null,
@@ -94,9 +111,19 @@ export async function GET(
         isUnlocked: Boolean(roomCredentials),
         credentials: roomCredentials,
         eligibility: roomEligibilityResult,
-        userHasConfirmedJoining,
+        userHasConfirmedJoining: Boolean(userConfirmedJoining),
+        userJoining: userConfirmedJoining
+          ? {
+              id: userConfirmedJoining.id,
+              slotNumber: userConfirmedJoining.slot?.slotNumber,
+              inGameName: userConfirmedJoining.inGameName,
+              inGameId: userConfirmedJoining.inGameId,
+            }
+          : null,
       },
     });
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return response;
   } catch (error: any) {
     return Api.serverError('Failed to fetch match details', error.message);
   }

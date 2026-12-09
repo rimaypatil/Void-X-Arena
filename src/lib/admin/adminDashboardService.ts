@@ -8,24 +8,25 @@ export class AdminDashboardService {
    */
   static async getOperationalSummary() {
     const [
-      totalMatches,
       upcomingMatches,
       ongoingMatches,
       resultedMatches,
+      draftMatches,
       cancelledMatches,
       totalPlayers,
       activeJoinings,
       pendingPaymentsCount,
       pendingRefundsCount,
       ongoingMatchesWithoutResults,
-      successfulPayments,
+      entryFeeTxns,
+      depositTxns,
       distributedPrizes,
       recentAuditLogs,
     ] = await Promise.all([
-      prisma.match.count(),
       prisma.match.count({ where: { status: MatchStatus.UPCOMING } }),
       prisma.match.count({ where: { status: MatchStatus.ONGOING } }),
       prisma.match.count({ where: { status: MatchStatus.RESULTED } }),
+      prisma.match.count({ where: { status: MatchStatus.DRAFT } }),
       prisma.match.count({ where: { status: MatchStatus.CANCELLED } }),
       prisma.user.count({ where: { role: 'USER' } }),
       prisma.joining.count({ where: { status: 'CONFIRMED' } }),
@@ -40,9 +41,14 @@ export class AdminDashboardService {
           ],
         },
       }),
-      // Sum of successful entry fee payments
-      prisma.payment.aggregate({
-        where: { status: PaymentStatus.SUCCESS },
+      // Authoritative Gross Entry Fee Revenue from completed tournament entries
+      prisma.walletTransaction.aggregate({
+        where: { type: TransactionType.TOURNAMENT_ENTRY, status: 'COMPLETED' },
+        _sum: { amount: true },
+      }),
+      // Total Wallet Deposits (separate from earned entry fee revenue)
+      prisma.walletTransaction.aggregate({
+        where: { type: TransactionType.DEPOSIT, status: 'COMPLETED' },
         _sum: { amount: true },
       }),
       // Sum of prize payouts settled to contender wallets
@@ -60,7 +66,10 @@ export class AdminDashboardService {
       }),
     ]);
 
-    const totalRevenue = Number(successfulPayments._sum.amount || 0);
+    // Total active/valid fixtures strictly equals Ongoing + Upcoming + Resulted
+    const totalMatches = ongoingMatches + upcomingMatches + resultedMatches;
+    const totalRevenue = Number(entryFeeTxns._sum.amount || 0);
+    const totalDeposits = Number(depositTxns._sum.amount || 0);
     const totalPrizesDistributed = Number(distributedPrizes._sum.amount || 0);
 
     return {
@@ -69,6 +78,7 @@ export class AdminDashboardService {
         upcoming: upcomingMatches,
         ongoing: ongoingMatches,
         resulted: resultedMatches,
+        draft: draftMatches,
         cancelled: cancelledMatches,
         pendingResults: ongoingMatchesWithoutResults,
       },
@@ -78,6 +88,7 @@ export class AdminDashboardService {
       },
       financials: {
         totalRevenue,
+        totalDeposits,
         totalPrizesDistributed,
         netPlatformMargin: Number((totalRevenue - totalPrizesDistributed).toFixed(2)),
         pendingPaymentsCount,

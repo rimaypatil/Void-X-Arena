@@ -39,7 +39,7 @@ interface ParticipantScore {
   kills: number;
 }
 
-export default function AdminResultsScoringPage() {
+function AdminResultsScoringContent() {
   const searchParams = useSearchParams();
   const preselectedMatchId = searchParams.get('matchId') || '';
   const { accessToken } = useAuth();
@@ -358,11 +358,10 @@ export default function AdminResultsScoringPage() {
 
       {message && (
         <div
-          className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
-            message.type === 'success'
+          className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${message.type === 'success'
               ? 'bg-status-success/10 border-status-success/30 text-status-success'
               : 'bg-status-error/10 border-status-error/30 text-status-error'
-          }`}
+            }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
           <span>{message.text}</span>
@@ -574,7 +573,6 @@ export default function AdminResultsScoringPage() {
                   rows={3}
                   value={correctionReason}
                   onChange={(e) => setCorrectionReason(e.target.value)}
-                  placeholder="e.g. Video replay review confirmed 3 additional sniper kills for Player B in Final Zone..."
                   className="w-full bg-void-800 border border-void-700 rounded-xl p-3 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
                 />
               </div>
@@ -596,5 +594,19 @@ export default function AdminResultsScoringPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminResultsScoringPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-void-400 font-mono">
+          Loading Scoring Terminal...
+        </div>
+      }
+    >
+      <AdminResultsScoringContent />
+    </React.Suspense>
   );
 }

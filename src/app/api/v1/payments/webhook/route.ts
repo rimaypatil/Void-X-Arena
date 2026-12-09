@@ -11,12 +11,11 @@ export async function POST(request: NextRequest) {
   try {
     rawBody = await request.text();
     const signature =
+      request.headers.get('x-tranzupi-signature') ||
       request.headers.get('x-webhook-signature') ||
-      request.headers.get('x-cf-signature') ||
       '';
     const timestamp =
       request.headers.get('x-webhook-timestamp') ||
-      request.headers.get('x-cf-timestamp') ||
       '';
 
     let payload: any;
@@ -34,7 +33,7 @@ export async function POST(request: NextRequest) {
     // 1. Audit Log: Webhook received
     await PaymentAuditService.log({
       event: 'WEBHOOK_RECEIVED',
-      actorId: 'CASHFREE_GATEWAY',
+      actorId: 'TRANZUPI_GATEWAY',
       entityId: orderId,
       details: { eventType: payload?.type },
       ipAddress,
@@ -47,7 +46,7 @@ export async function POST(request: NextRequest) {
     } catch (sigErr: any) {
       await PaymentAuditService.log({
         event: 'WEBHOOK_REJECTED',
-        actorId: 'CASHFREE_GATEWAY',
+        actorId: 'TRANZUPI_GATEWAY',
         entityId: orderId,
         details: { reason: sigErr.message },
         ipAddress,
@@ -57,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     await PaymentAuditService.log({
       event: 'WEBHOOK_VERIFIED',
-      actorId: 'CASHFREE_GATEWAY',
+      actorId: 'TRANZUPI_GATEWAY',
       entityId: orderId,
       details: { eventType: payload?.type },
       ipAddress,

@@ -22,11 +22,6 @@ enum UserStatus {
   BANNED
 }
 
-enum GameStatus {
-  ACTIVE
-  INACTIVE
-}
-
 enum TeamType {
   SOLO
   DUO
@@ -78,6 +73,7 @@ enum RefundStatus {
 }
 
 enum TransactionType {
+  DEPOSIT
   TOURNAMENT_ENTRY
   PRIZE_WIN
   REFUND
@@ -89,6 +85,12 @@ enum TransactionStatus {
   PENDING
   COMPLETED
   FAILED
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum ResultStatus {
@@ -103,6 +105,24 @@ enum NotificationType {
   RESULT
   SYSTEM
   ANNOUNCEMENT
+}
+
+enum SupportTicketCategory {
+  ROOM_ID
+  MATCH_ISSUE
+  PAYMENT_ISSUE
+  WALLET_ISSUE
+  TOURNAMENT_ISSUE
+  ACCOUNT_ISSUE
+  TECHNICAL_PROBLEM
+  OTHER
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  CLOSED
 }
 
 // ----------------------------------------------------
@@ -120,10 +140,11 @@ model User {
   avatarId     String?     @default("male_01")
   role         Role        @default(USER)
   status       UserStatus  @default(ACTIVE)
-  gameUid      String?     // Free Fire In-Game UID
-  gameName     String?     // Free Fire In-Game Name (IGN)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  gameUid                   String?     @unique // Free Fire In-Game UID
+  gameName                  String?     // Free Fire In-Game Name (IGN)
+  lastReadNotificationsAt   DateTime?
+  createdAt                 DateTime    @default(now())
+  updatedAt                 DateTime    @updatedAt
 
   refreshTokens      RefreshToken[]
   wallet             Wallet?
@@ -134,6 +155,8 @@ model User {
   auditLogs          AuditLog[]
   resultPlayers      ResultPlayer[]
   walletTransactions WalletTransaction[]
+  supportTickets     SupportTicket[]
+  withdrawalRequests WithdrawalRequest[]
 
   @@index([role, status])
 }
@@ -166,32 +189,13 @@ model RefreshToken {
   @@index([userId, isRevoked])
 }
 
-model Game {
-  id           String     @id @default(uuid())
-  slug         String     @unique
-  name         String
-  image        String
-  gameMode     String
-  playerCount  Int
-  status       GameStatus @default(ACTIVE)
-  displayOrder Int        @default(0)
-  badge        String?
-  metadata     Json?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-
-  matches Match[]
-
-  @@index([status, displayOrder])
-}
-
 model Match {
   id                          String      @id @default(uuid())
   contestId                   String      @unique
   bannerImage                 String
   title                       String
+  category                    String      @default("ALL_ARENAS")
   matchType                   String      @default("CLASSIC_CUSTOM")
-  gameId                      String
   gameMode                    String
   teamType                    TeamType    @default(SOLO)
   map                         String
@@ -215,14 +219,13 @@ model Match {
   createdAt                   DateTime    @default(now())
   updatedAt                   DateTime    @updatedAt
 
-  game     Game         @relation(fields: [gameId], references: [id])
   rules    MatchRule[]
   slots    Slot[]
   joinings Joining[]
   result   MatchResult?
 
   @@index([status, matchDate])
-  @@index([gameId, status])
+  @@index([category, status])
 }
 
 model MatchRule {
@@ -266,6 +269,8 @@ model Joining {
   userId     String
   slotId     String
   teamNumber Int           @default(1)
+  teamName   String?
+  teamRoster Json?
   inGameName String
   inGameId   String
   status     JoiningStatus @default(PENDING_PAYMENT)
@@ -286,6 +291,7 @@ model Joining {
 model Payment {
   id                 String               @id @default(uuid())
   orderId            String               @unique
+  txnId              String?              @unique
   userId             String
   joiningId          String?
   referenceType      PaymentReferenceType @default(MATCH_JOINING)
@@ -294,8 +300,12 @@ model Payment {
   currency           String               @default("INR")
   paymentMethod      String?
   status             PaymentStatus        @default(PENDING)
-  gatewayName        String               @default("CASHFREE")
+  gatewayName        String               @default("TRANZUPI")
+  gatewayOrderId     String?
   gatewayReferenceId String?
+  qrData             String?
+  upiIntentUrl       String?
+  expiresAt          DateTime?
   idempotencyKey     String               @unique
   rawWebhookPayload  Json?
   createdAt          DateTime             @default(now())
@@ -305,6 +315,7 @@ model Payment {
   refunds Refund[]
 
   @@index([userId, status])
+  @@index([userId, referenceType, status, expiresAt])
   @@index([status, createdAt])
 }
 
@@ -400,6 +411,25 @@ model ResultPlayer {
   @@index([userId])
 }
 
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  URGENT
+}
+
+model Announcement {
+  id          String               @id @default(uuid())
+  title       String
+  message     String
+  priority    AnnouncementPriority @default(NORMAL)
+  isActive    Boolean              @default(true)
+  createdById String
+  expiresAt   DateTime?
+  createdAt   DateTime             @default(now())
+
+  @@index([isActive, createdAt])
+}
+
 model Notification {
   id        String           @id @default(uuid())
   userId    String?          // null means broadcast to all users
@@ -432,6 +462,38 @@ model Banner {
   @@index([isActive, displayOrder])
 }
 
+model BannerAsset {
+  id           String   @id @default(uuid())
+  title        String
+  imageUrl     String
+  storagePath  String?
+  mimeType     String
+  fileSize     Int
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model WithdrawalRequest {
+  id                  String           @id @default(uuid())
+  userId              String
+  accountHolderName   String
+  upiId               String
+  amount              Decimal          @db.Decimal(10, 2)
+  status              WithdrawalStatus @default(PENDING)
+  adminFeedback       String?
+  walletTransactionId String?
+  processedById       String?
+  processedAt         DateTime?
+  createdAt           DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+  @@index([status, createdAt])
+}
+
 model AppSetting {
   key         String   @id
   value       Json
@@ -454,4 +516,26 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
+}
+
+model SupportTicket {
+  id           String                @id @default(uuid())
+  ticketId     String                @unique
+  userId       String
+  category     SupportTicketCategory @default(ROOM_ID)
+  description  String
+  matchId      String?
+  tournamentId String?
+  status       SupportTicketStatus   @default(OPEN)
+  adminNotes   String?
+  resolvedAt   DateTime?
+  resolvedBy   String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([category])
 }

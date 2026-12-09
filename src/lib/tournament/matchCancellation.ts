@@ -1,12 +1,17 @@
 import { prisma } from '@/lib/db/prisma';
-import { getPaymentService } from '@/lib/payments';
-import { PaymentAuditService } from '@/lib/audit/paymentAudit';
-import { MatchStatus, JoiningStatus, SlotStatus, RefundStatus } from '@prisma/client';
-import crypto from 'crypto';
+import { WalletService } from '@/lib/wallet/walletService';
+import {
+  MatchStatus,
+  JoiningStatus,
+  SlotStatus,
+  NotificationType,
+  Prisma,
+} from '@prisma/client';
 
 export interface CancelMatchResult {
   success: boolean;
   matchId: string;
+  alreadyCancelled?: boolean;
   totalJoiningsRefunded: number;
   totalRefundAmount: number;
   failures: Array<{ joiningId: string; error: string }>;
@@ -14,206 +19,144 @@ export interface CancelMatchResult {
 
 export class MatchCancellationService {
   /**
-   * Authoritative admin match cancellation with automated refund workflow.
-   * Cancels match, iterates all confirmed joinings, calls gateway refund, and updates ledger.
+   * Authoritative, atomic, idempotent admin match cancellation with wallet refunds.
+   * Row-locks the match, refunds strictly confirmed joinings for this matchId,
+   * releases slots, resets filledSlots = 0, and sends user notifications.
    */
   static async cancelMatchWithRefunds(params: {
     matchId: string;
     adminUserId: string;
     reason: string;
   }): Promise<CancelMatchResult> {
-    const { matchId, adminUserId, reason } = params;
+    const { matchId, reason } = params;
 
-    const match = await prisma.match.findUnique({
-      where: { id: matchId },
-      include: {
-        joinings: {
-          where: { status: JoiningStatus.CONFIRMED },
-          include: {
-            payments: {
-              where: { status: 'SUCCESS' },
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-            user: true,
+    return prisma.$transaction(async (tx) => {
+      const [lockedMatch] = await tx.$queryRaw<
+        Array<{
+          id: string;
+          title: string;
+          status: string;
+          entryFee: Prisma.Decimal;
+        }>
+      >`SELECT id, title, status, "entryFee" FROM "Match" WHERE id = ${matchId} FOR UPDATE`;
+
+      if (!lockedMatch) {
+        throw new Error(`Match ${matchId} not found.`);
+      }
+
+      if (lockedMatch.status === MatchStatus.CANCELLED) {
+        return {
+          success: true,
+          matchId,
+          alreadyCancelled: true,
+          totalJoiningsRefunded: 0,
+          totalRefundAmount: 0,
+          failures: [],
+        };
+      }
+
+      const confirmedJoinings = await tx.joining.findMany({
+        where: {
+          matchId,
+          status: { in: [JoiningStatus.CONFIRMED, JoiningStatus.REFUND_PENDING] },
+        },
+        include: {
+          slot: {
+            select: { slotNumber: true },
           },
         },
-      },
-    });
-
-    if (!match) {
-      throw new Error(`Match ${matchId} not found.`);
-    }
-
-    if (match.status === MatchStatus.CANCELLED) {
-      throw new Error(`Match ${matchId} is already cancelled.`);
-    }
-
-    // 1. Atomic Concurrency Lock: Ensure only ONE concurrent request can transition and trigger refunds
-    const lockResult = await prisma.match.updateMany({
-      where: { id: matchId, status: { not: MatchStatus.CANCELLED } },
-      data: { status: MatchStatus.CANCELLED },
-    });
-
-    if (lockResult.count === 0) {
-      throw new Error(`Match ${matchId} is already cancelled.`);
-    }
-
-    const paymentService = getPaymentService();
-    let totalRefunded = 0;
-    let totalRefundAmount = 0;
-    const failures: Array<{ joiningId: string; error: string }> = [];
-
-    // 2. Iterate through each confirmed joining and process gateway refund
-    for (const joining of match.joinings) {
-      // Atomic joining status lock: prevents duplicate gateway refund calls if called concurrently
-      const joiningLock = await prisma.joining.updateMany({
-        where: { id: joining.id, status: JoiningStatus.CONFIRMED },
-        data: { status: JoiningStatus.REFUND_PENDING },
-      });
-      if (joiningLock.count === 0) {
-        continue;
-      }
-
-      const payment = joining.payments[0];
-      if (!payment) {
-        failures.push({ joiningId: joining.id, error: 'No successful payment record found' });
-        continue;
-      }
-
-      const refundId = `RF_${payment.orderId}_${crypto.randomBytes(3).toString('hex')}`;
-      const amountToRefund = Number(payment.amount);
-
-      // Create initial refund record
-      const refundRecord = await prisma.refund.create({
-        data: {
-          paymentId: payment.id,
-          userId: joining.userId,
-          amount: amountToRefund,
-          reason,
-          status: RefundStatus.REFUND_PENDING,
-        },
       });
 
-      await PaymentAuditService.log({
-        event: 'REFUND_CREATED',
-        actorId: adminUserId,
-        actorRole: 'ADMIN',
-        entityId: refundRecord.id,
-        details: { matchId, orderId: payment.orderId, amount: amountToRefund },
-      });
+      let totalRefunded = 0;
+      let totalRefundAmount = 0;
 
-      try {
-        // Gateway call
-        const gatewayRefund = await paymentService.refundPayment({
-          orderId: payment.orderId,
-          refundId,
-          refundAmount: amountToRefund,
-          reason: `Match Cancelled: ${reason}`,
-        });
+      for (const joining of confirmedJoinings) {
+        const slotNumber = joining.slot?.slotNumber ?? 1;
+        const paid = Number(joining.amountPaid);
+        let refundAmount = paid > 0 ? paid : 0;
 
-        if (gatewayRefund.status === 'REFUNDED') {
-          await prisma.refund.update({
-            where: { id: refundRecord.id },
-            data: {
-              status: RefundStatus.REFUNDED,
-              gatewayRefundId: gatewayRefund.gatewayRefundId,
-              processedAt: new Date(),
+        if (refundAmount === 0 && Number(lockedMatch.entryFee) > 0) {
+          const entryTxn = await tx.walletTransaction.findFirst({
+            where: {
+              userId: joining.userId,
+              referenceId: joining.id,
+              type: 'TOURNAMENT_ENTRY',
+              status: 'COMPLETED',
             },
           });
+          if (entryTxn) {
+            refundAmount = Math.abs(Number(entryTxn.amount));
+          }
+        }
 
-          await prisma.joining.update({
+        if (refundAmount > 0) {
+          await WalletService.creditRefund({
+            tx,
+            userId: joining.userId,
+            amount: refundAmount,
+            referenceType: 'MATCH_CANCELLATION',
+            referenceId: matchId,
+            idempotencyKey: `REFUND_JOINING_${joining.id}`,
+            description: `Refund: ${lockedMatch.title} Cancelled (Slot #${slotNumber})`,
+          });
+
+          await tx.joining.update({
             where: { id: joining.id },
             data: { status: JoiningStatus.REFUNDED },
           });
 
-          // Ledger entry ONLY created upon authoritative gateway REFUNDED confirmation
-          const userWallet = await prisma.wallet.findUnique({
-            where: { userId: joining.userId },
-          });
-          if (userWallet) {
-            const bal = Number(userWallet.balance);
-            await prisma.walletTransaction.create({
-              data: {
-                walletId: userWallet.id,
-                userId: joining.userId,
-                type: 'REFUND',
-                amount: amountToRefund,
-                balanceBefore: bal,
-                balanceAfter: bal, // Gateway UPI refund to source payment method
-                referenceType: 'MATCH_CANCELLATION',
-                referenceId: matchId,
-                status: 'COMPLETED',
-                idempotencyKey: `REFUND_${payment.id}`,
-                description: `Refund for cancelled match: ${match.title}`,
+          await tx.notification.create({
+            data: {
+              userId: joining.userId,
+              type: NotificationType.PAYMENT,
+              title: `Match Cancelled — ₹${refundAmount} Refunded`,
+              message: `${lockedMatch.title} was cancelled by admin (${reason}). ₹${refundAmount} has been credited back to your wallet.`,
+              actionUrl: '/arena/wallet',
+              isRead: false,
+              metadata: {
+                matchId,
+                joiningId: joining.id,
+                slotNumber,
+                refundAmount,
               },
-            });
-          }
-
-          await PaymentAuditService.log({
-            event: 'REFUND_SUCCESS',
-            actorId: adminUserId,
-            actorRole: 'ADMIN',
-            entityId: refundRecord.id,
-            details: { gatewayRefundId: gatewayRefund.gatewayRefundId, paymentId: payment.id },
+            },
           });
 
           totalRefunded++;
-          totalRefundAmount += amountToRefund;
-        } else if (gatewayRefund.status === 'REFUND_PENDING') {
-          // Asynchronous gateway processing: ledger remains untouched until webhook/inquiry confirms REFUNDED
-          await prisma.refund.update({
-            where: { id: refundRecord.id },
-            data: {
-              status: RefundStatus.REFUND_PENDING,
-              gatewayRefundId: gatewayRefund.gatewayRefundId,
-            },
-          });
-          await prisma.joining.update({
-            where: { id: joining.id },
-            data: { status: JoiningStatus.REFUND_PENDING },
-          });
-
-          await PaymentAuditService.log({
-            event: 'REFUND_PENDING',
-            actorId: adminUserId,
-            actorRole: 'ADMIN',
-            entityId: refundRecord.id,
-            details: { gatewayRefundId: gatewayRefund.gatewayRefundId, status: 'AWAITING_GATEWAY_SETTLEMENT' },
-          });
+          totalRefundAmount = Number((totalRefundAmount + refundAmount).toFixed(2));
         } else {
-          await prisma.refund.update({
-            where: { id: refundRecord.id },
-            data: { status: RefundStatus.REFUND_FAILED },
+          await tx.joining.update({
+            where: { id: joining.id },
+            data: { status: JoiningStatus.CANCELLED },
           });
-          failures.push({ joiningId: joining.id, error: 'Gateway returned REFUND_FAILED' });
         }
-      } catch (err: any) {
-        await prisma.refund.update({
-          where: { id: refundRecord.id },
-          data: { status: RefundStatus.REFUND_FAILED },
-        });
-        failures.push({ joiningId: joining.id, error: err.message });
       }
-    }
 
-    // 3. Release all slots back to AVAILABLE
-    await prisma.slot.updateMany({
-      where: { matchId },
-      data: {
-        status: SlotStatus.AVAILABLE,
-        reservedByUserId: null,
-        reservedAt: null,
-        reservationExpiresAt: null,
-      },
+      await tx.slot.updateMany({
+        where: { matchId },
+        data: {
+          status: SlotStatus.AVAILABLE,
+          reservedByUserId: null,
+          reservedAt: null,
+          reservationExpiresAt: null,
+        },
+      });
+
+      await tx.match.update({
+        where: { id: matchId },
+        data: {
+          status: MatchStatus.CANCELLED,
+          filledSlots: 0,
+        },
+      });
+
+      return {
+        success: true,
+        matchId,
+        totalJoiningsRefunded: totalRefunded,
+        totalRefundAmount,
+        failures: [],
+      };
     });
-
-    return {
-      success: failures.length === 0,
-      matchId,
-      totalJoiningsRefunded: totalRefunded,
-      totalRefundAmount,
-      failures,
-    };
   }
 }

@@ -14,10 +14,10 @@ export class SlotService {
   public static readonly RESERVATION_WINDOW_MINUTES = 10;
 
   /**
-   * Initializes real individual database records for all slots in a match.
-   * e.g. for totalSlots = 48 (Squad): 12 teams of 4 positions each.
+   * Initializes real individual database records for all bookable slots in a match.
+   * 1 Slot = 1 Entry Seat (SOLO player or DUO/SQUAD team).
    */
-  static async initializeSlotsForMatch(matchId: string, totalSlots: number, teamSize = 4): Promise<number> {
+  static async initializeSlotsForMatch(matchId: string, totalSlots: number, _teamSize = 1): Promise<number> {
     const existingCount = await prisma.slot.count({ where: { matchId } });
     if (existingCount >= totalSlots) {
       return existingCount;
@@ -25,13 +25,11 @@ export class SlotService {
 
     const slotsToCreate = [];
     for (let s = existingCount + 1; s <= totalSlots; s++) {
-      const teamNumber = Math.ceil(s / teamSize);
-      const position = ((s - 1) % teamSize) + 1;
       slotsToCreate.push({
         matchId,
         slotNumber: s,
-        teamNumber,
-        position,
+        teamNumber: s,
+        position: 1,
         status: SlotStatus.AVAILABLE,
       });
     }

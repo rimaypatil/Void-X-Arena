@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { Download, Swords, ShieldCheck, Trophy, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ApkInstallGuideModal } from '@/components/ApkInstallGuideModal';
 
 export const Hero: React.FC = () => {
+  const [showInstallModal, setShowInstallModal] = useState(false);
   return (
     <section
       id="hero"
+      style={{ position: 'relative' }}
       className="relative pt-16 sm:pt-24 lg:pt-32 pb-10 sm:pb-16 lg:pb-24 flex items-center justify-center overflow-hidden bg-void-900 min-h-0 lg:min-h-[75vh]"
     >
       {/* BACKGROUND LAYER 1: Subtle Tactical Grid & Radial Ambient Purple Glow */}
@@ -17,8 +20,14 @@ export const Hero: React.FC = () => {
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 w-[240px] sm:w-[450px] h-[180px] sm:h-[300px] bg-purple-deep/15 rounded-full blur-[70px] sm:blur-[120px] pointer-events-none" />
 
       {/* BACKGROUND LAYER 2: Provided Gaming Asset Integrated With Purple Void Atmosphere */}
-      <div className="absolute top-0 right-0 w-full lg:w-3/4 h-full overflow-hidden opacity-20 sm:opacity-30 lg:opacity-35 pointer-events-none select-none">
-        <div className="relative w-full h-full transform lg:scale-105 origin-top-right">
+      <div
+        style={{ position: 'absolute', inset: 0 }}
+        className="absolute top-0 right-0 w-full lg:w-3/4 h-full overflow-hidden opacity-20 sm:opacity-30 lg:opacity-35 pointer-events-none select-none"
+      >
+        <div
+          style={{ position: 'relative' }}
+          className="relative w-full h-full transform lg:scale-105 origin-top-right"
+        >
           <Image
             src="/assets/images/gaming-retro-bg.jpg"
             alt="Void X Arena Gaming Battleground"
@@ -60,8 +69,8 @@ export const Hero: React.FC = () => {
         {/* Action CTAs */}
         <div className="mt-5 sm:mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-4 w-full sm:w-auto">
           <Button
-            asAnchor
-            href="#app-download"
+            type="button"
+            onClick={() => setShowInstallModal(true)}
             variant="primary"
             size="md"
             icon={<Download className="w-4 h-4" />}
@@ -100,6 +109,7 @@ export const Hero: React.FC = () => {
           </div>
         </div>
       </div>
+      <ApkInstallGuideModal open={showInstallModal} onClose={() => setShowInstallModal(false)} />
     </section>
   );
 };

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_elite_m1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="50%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="gold_lock" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bg_elite_m1)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#71717a" stroke-width="2" opacity="0.3" stroke-dasharray="6,6"/>
+  <!-- Elite Mech Armor -->
+  <path d="M40 180 C40 135 60 120 100 120 C140 120 160 135 160 180 Z" fill="#27272a" stroke="#a1a1aa" stroke-width="2"/>
+  <!-- Elite Helmet -->
+  <path d="M62 68 C62 34 78 22 100 22 C122 22 138 34 138 68 C138 98 122 114 100 114 C78 114 62 98 62 68 Z" fill="#18181b" stroke="#71717a" stroke-width="2"/>
+  <!-- Elite Crown Spikes -->
+  <polygon points="65,35 80,15 90,30 100,10 110,30 120,15 135,35 100,40" fill="#a1a1aa" opacity="0.6"/>
+  <polygon points="72,60 128,60 122,78 100,82 78,78" fill="#3f3f46"/>
+  <!-- Overlay Lock Badge -->
+  <circle cx="100" cy="72" r="22" fill="#09090b" stroke="url(#gold_lock)" stroke-width="2"/>
+  <rect x="92" y="70" width="16" height="12" rx="2" fill="url(#gold_lock)"/>
+  <path d="M95 70 V65 C95 62 97 60 100 60 C103 60 105 62 105 65 V70" fill="none" stroke="url(#gold_lock)" stroke-width="2.5"/>
+</svg>

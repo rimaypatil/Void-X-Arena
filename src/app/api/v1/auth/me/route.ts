@@ -1,7 +1,10 @@
 import { NextRequest } from 'next/server';
 import { Api } from '@/lib/api/response';
-import { prisma } from '@/lib/db/prisma';
+import { prisma, withDbRetry } from '@/lib/db/prisma';
 import { AuthMiddleware } from '@/lib/auth/middleware';
+import { PlayerStatsService } from '@/lib/user/playerStatsService';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,24 +13,30 @@ export async function GET(request: NextRequest) {
       return errorResponse;
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: authUser.userId },
-      include: {
-        wallet: true,
-        _count: {
-          select: {
-            joinings: { where: { status: 'CONFIRMED' } },
-            notifications: { where: { isRead: false } },
+    const user = await withDbRetry(
+      () =>
+        prisma.user.findUnique({
+          where: { id: authUser.userId },
+          include: {
+            wallet: true,
+            _count: {
+              select: {
+                joinings: { where: { status: 'CONFIRMED' } },
+                notifications: { where: { isRead: false } },
+              },
+            },
           },
-        },
-      },
-    });
+        }),
+      { operationName: 'api.auth.me.GET', isIdempotent: true }
+    );
 
     if (!user) {
       return Api.unauthorized('User not found.');
     }
 
-    return Api.success({
+    const careerStats = await PlayerStatsService.getPlayerStatsSummary(user.id);
+
+    const response = Api.success({
       user: {
         id: user.id,
         email: user.email,
@@ -49,10 +58,17 @@ export async function GET(request: NextRequest) {
         stats: {
           confirmedMatchesCount: user._count.joinings,
           unreadNotificationsCount: user._count.notifications,
+          booyahs: careerStats.booyahs,
+          podiumFinishes: careerStats.podiumFinishes,
+          verifiedKills: careerStats.verifiedKills,
+          matchesPlayed: careerStats.totalMatches,
+          winRate: careerStats.winRate,
         },
         createdAt: user.createdAt,
       },
     });
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return response;
   } catch (error: any) {
     return Api.serverError('Failed to fetch profile', error.message);
   }

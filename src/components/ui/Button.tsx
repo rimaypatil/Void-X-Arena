@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion, HTMLMotionProps } from 'framer-motion';
 
 export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
@@ -71,6 +72,19 @@ export const Button: React.FC<ButtonProps> = ({
   );
 
   if (asAnchor && href) {
+    const isInternal = href.startsWith('/') && !href.startsWith('//') && target !== '_blank';
+    if (isInternal) {
+      return (
+        <Link
+          href={href}
+          className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
+          onClick={onClick as any}
+        >
+          {content}
+        </Link>
+      );
+    }
+
     return (
       <a
         href={href}

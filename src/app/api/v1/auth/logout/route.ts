@@ -7,7 +7,9 @@ export async function POST(request: NextRequest) {
   try {
     const { user } = await AuthMiddleware.authenticate(request);
     const body = await request.json().catch(() => null);
-    const refreshToken = body?.refreshToken;
+    const portal = body?.portal === 'ADMIN' ? 'ADMIN' : 'PLAYER';
+    const cookieName = portal === 'ADMIN' ? 'vxa_admin_refresh_token' : 'vxa_player_refresh_token';
+    const refreshToken = body?.refreshToken || request.cookies.get(cookieName)?.value;
 
     if (refreshToken) {
       await prisma.refreshToken.updateMany({
@@ -15,14 +17,21 @@ export async function POST(request: NextRequest) {
         data: { isRevoked: true },
       });
     } else if (user) {
-      // If no specific refresh token provided, revoke all active sessions for this user on logout
+      // If no specific refresh token provided, revoke active sessions for this user
       await prisma.refreshToken.updateMany({
         where: { userId: user.userId, isRevoked: false },
         data: { isRevoked: true },
       });
     }
 
-    return Api.success({ message: 'Logged out successfully.' });
+    const response = Api.success({ message: 'Logged out successfully.' });
+    response.cookies.set(cookieName, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    });
+    return response;
   } catch (error: any) {
     return Api.serverError('Logout failed', error.message);
   }

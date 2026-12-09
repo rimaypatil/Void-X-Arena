@@ -1,0 +1,62 @@
+[
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-xhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\xml_file_paths.xml.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\xml\\file_paths.xml"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\drawable_splash.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\drawable\\splash.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-mdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-mdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-xxxhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-xxhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-hdpi\\ic_launcher_round.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\xml_network_security_config.xml.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\xml\\network_security_config.xml"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-hdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-hdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-xxhdpi\\ic_launcher_round.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-mdpi\\ic_launcher_round.png"
+    },
+    {
+        "merged": "com.voidxarena.app-merged_res-26:/xml_network_security_config.xml.flat",
+        "source": "com.voidxarena.app-main-28:/xml/network_security_config.xml"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-xxxhdpi\\ic_launcher_round.png"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\xml_config.xml.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\xml\\config.xml"
+    },
+    {
+        "merged": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-merged_res-26:\\mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\rimay\\.gradle\\daemon\\8.7\\com.voidxarena.app-main-28:\\mipmap-xhdpi\\ic_launcher_round.png"
+    }
+]

@@ -39,32 +39,59 @@ try {
     throw new Error('APK not found after Gradle build!');
   }
 
-  // Step 5: Uninstall old package from physical Samsung phone
-  log('[5/7] Uninstalling old package com.voidxarena.app from Samsung phone...');
+  // Step 5: Check connected physical devices
+  let connectedDevice = null;
   try {
-    const uninst = execSync(`"${ADB}" -s ${DEVICE} uninstall com.voidxarena.app`, { encoding: 'utf8' });
-    log('Uninstall output: ' + uninst);
+    const devOut = execSync(`"${ADB}" devices -l`, { encoding: 'utf8' });
+    log('Connected ADB devices:\n' + devOut.trim());
+    if (devOut.includes(DEVICE)) {
+      connectedDevice = DEVICE;
+    } else {
+      const match = devOut.match(/^([a-zA-Z0-9_-]+)\s+device\s/m);
+      if (match && match[1]) {
+        connectedDevice = match[1];
+      }
+    }
   } catch (e) {
-    log('Uninstall notice: ' + e.message);
+    log('ADB device check notice: ' + e.message);
   }
 
-  // Step 6: Install fresh APK on physical phone
-  log('[6/7] Installing fresh APK onto physical device...');
-  const inst = execSync(`"${ADB}" -s ${DEVICE} install "${apkPath}"`, { encoding: 'utf8' });
-  log('Install output: ' + inst);
+  if (connectedDevice) {
+    log(`[5/7] Uninstalling old package com.voidxarena.app from device (${connectedDevice})...`);
+    try {
+      const uninst = execSync(`"${ADB}" -s ${connectedDevice} uninstall com.voidxarena.app`, { encoding: 'utf8' });
+      log('Uninstall output: ' + uninst);
+    } catch (e) {
+      log('Uninstall notice: ' + e.message);
+    }
 
-  // Step 7: Configure ADB reverse & Launch
-  log('[7/7] Configuring ADB reverse port forwarding & launching MainActivity...');
-  try {
-    execSync(`"${ADB}" -s ${DEVICE} reverse tcp:3000 tcp:3000`, { encoding: 'utf8' });
-    log('✓ ADB reverse tcp:3000 tcp:3000 configured.');
-  } catch (e) {
-    log('ADB reverse notice: ' + e.message);
+    // Step 6: Install fresh APK on physical phone
+    log(`[6/7] Installing fresh APK onto physical device (${connectedDevice})...`);
+    const inst = execSync(`"${ADB}" -s ${connectedDevice} install -r "${apkPath}"`, { encoding: 'utf8' });
+    log('Install output: ' + inst);
+
+    // Step 7: Configure ADB reverse & Launch
+    log('[7/7] Configuring ADB reverse port forwarding & launching MainActivity...');
+    try {
+      execSync(`"${ADB}" -s ${connectedDevice} reverse tcp:8000 tcp:8000`, { encoding: 'utf8' });
+      log('✓ ADB reverse tcp:8000 tcp:8000 configured.');
+      execSync(`"${ADB}" -s ${connectedDevice} reverse tcp:3000 tcp:3000`, { encoding: 'utf8' });
+      log('✓ ADB reverse tcp:3000 tcp:3000 configured.');
+    } catch (e) {
+      log('ADB reverse notice: ' + e.message);
+    }
+
+    const launchOut = execSync(`"${ADB}" -s ${connectedDevice} shell am start -n com.voidxarena.app/.MainActivity`, { encoding: 'utf8' });
+    log('Launch output: ' + launchOut);
+    log('\n=== BUILD AND REINSTALL ON PHYSICAL DEVICE COMPLETED SUCCESSFULLY ===');
+  } else {
+    log('\n[INFO] No physical Android device is currently connected via USB.');
+    log(`✓ Debug APK ready at: ${apkPath}`);
+    log('When connected, install with:');
+    log(`"${ADB}" install -r "${apkPath}"`);
+    log(`"${ADB}" reverse tcp:8000 tcp:8000`);
+    log('\n=== BUILD AND SYNC COMPLETED SUCCESSFULLY ===');
   }
-
-  const launchOut = execSync(`"${ADB}" -s ${DEVICE} shell am start -n com.voidxarena.app/.MainActivity`, { encoding: 'utf8' });
-  log('Launch output: ' + launchOut);
-  log('\n=== BUILD AND REINSTALL COMPLETED SUCCESSFULLY ===');
 } catch (err) {
   log('✗ DEPLOY ERROR: ' + (err.stdout || err.stderr || err.message));
 }

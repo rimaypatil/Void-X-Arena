@@ -12,20 +12,28 @@ export async function POST(request: NextRequest) {
       return Api.validationError('Invalid request payload. Expected JSON.');
     }
 
-    const { identifier, password } = body;
+    const { identifier, password, portal: rawPortal } = body;
+    const portal = rawPortal === 'ADMIN' ? 'ADMIN' : 'PLAYER';
 
     if (!identifier || typeof identifier !== 'string' || !password || typeof password !== 'string') {
       return Api.validationError('Both identifier (email or username) and password are required.');
     }
 
-    const trimmedIdentifier = identifier.trim().toLowerCase();
+    const trimmedIdentifier = identifier.trim();
+    if (trimmedIdentifier.length < 3) {
+      return Api.validationError('Please enter a valid email address or username (min 3 characters).');
+    }
 
-    // Look up user by email or username
+    if (password.trim().length === 0 || password.length < 6) {
+      return Api.validationError('Password must be at least 6 characters long.');
+    }
+
+    // Look up user by email or username (case-insensitive)
     const user = await prisma.user.findFirst({
       where: {
         OR: [
-          { email: trimmedIdentifier },
-          { username: trimmedIdentifier },
+          { email: { equals: trimmedIdentifier, mode: 'insensitive' } },
+          { username: { equals: trimmedIdentifier, mode: 'insensitive' } },
         ],
       },
       include: {
@@ -46,6 +54,10 @@ export async function POST(request: NextRequest) {
     // Check account status
     if (user.status === 'BANNED' || user.status === 'SUSPENDED') {
       return Api.forbidden('This account has been suspended or banned. Please contact Void X Arena support.');
+    }
+
+    if (portal === 'ADMIN' && user.role !== 'ADMIN') {
+      return Api.forbidden('This account does not have Administrator privileges.');
     }
 
     // Generate tokens
@@ -72,7 +84,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return Api.success({
+    const response = Api.success({
       user: {
         id: user.id,
         email: user.email,
@@ -94,6 +106,14 @@ export async function POST(request: NextRequest) {
         tokenType: 'Bearer',
       },
     });
+    const cookieName = portal === 'ADMIN' ? 'vxa_admin_refresh_token' : 'vxa_player_refresh_token';
+    response.cookies.set(cookieName, refreshToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60,
+    });
+    return response;
   } catch (error: any) {
     return Api.serverError('Login failed due to a server error', error.message);
   }

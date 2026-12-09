@@ -1,0 +1,32 @@
+com.voidxarena.app-core-1.12.0-0 C:\Users\rimay\.gradle\caches\transforms-4\0352cf803706aaae090f39bf39b5f010\transformed\core-1.12.0\res
+com.voidxarena.app-lifecycle-runtime-2.6.1-1 C:\Users\rimay\.gradle\caches\transforms-4\12f79b2ebe3f06d2a68138b8ba9e2b4c\transformed\lifecycle-runtime-2.6.1\res
+com.voidxarena.app-lifecycle-viewmodel-savedstate-2.6.1-2 C:\Users\rimay\.gradle\caches\transforms-4\14c21d14b1cfd262b998d9a0a1932275\transformed\lifecycle-viewmodel-savedstate-2.6.1\res
+com.voidxarena.app-activity-1.8.0-3 C:\Users\rimay\.gradle\caches\transforms-4\361739fa0c6cb9347ca75c1c5044efeb\transformed\activity-1.8.0\res
+com.voidxarena.app-profileinstaller-1.3.0-4 C:\Users\rimay\.gradle\caches\transforms-4\41ab644067e150b98220d643595be544\transformed\profileinstaller-1.3.0\res
+com.voidxarena.app-savedstate-1.2.1-5 C:\Users\rimay\.gradle\caches\transforms-4\4e591c29e07e8de21a8598b9b4205b73\transformed\savedstate-1.2.1\res
+com.voidxarena.app-fragment-1.6.2-6 C:\Users\rimay\.gradle\caches\transforms-4\520e6029aba8e8855435417cf9bc1c00\transformed\fragment-1.6.2\res
+com.voidxarena.app-lifecycle-livedata-2.6.1-7 C:\Users\rimay\.gradle\caches\transforms-4\53a27426de6bf68ec852b6b250358580\transformed\lifecycle-livedata-2.6.1\res
+com.voidxarena.app-startup-runtime-1.1.1-8 C:\Users\rimay\.gradle\caches\transforms-4\590701aac9563ee77339fbe3e6e5ae4c\transformed\startup-runtime-1.1.1\res
+com.voidxarena.app-appcompat-resources-1.6.1-9 C:\Users\rimay\.gradle\caches\transforms-4\67fbb7a1de92acd48d085b9c66f2bacc\transformed\appcompat-resources-1.6.1\res
+com.voidxarena.app-core-ktx-1.12.0-10 C:\Users\rimay\.gradle\caches\transforms-4\7aeeb1a5cc695cef56657c9ba54b803e\transformed\core-ktx-1.12.0\res
+com.voidxarena.app-emoji2-views-helper-1.2.0-11 C:\Users\rimay\.gradle\caches\transforms-4\94ce94ba178dd0e52103b684ff747fa1\transformed\emoji2-views-helper-1.2.0\res
+com.voidxarena.app-emoji2-1.2.0-12 C:\Users\rimay\.gradle\caches\transforms-4\a016bf0307d58c2ce6a8fa15118931e6\transformed\emoji2-1.2.0\res
+com.voidxarena.app-lifecycle-viewmodel-2.6.1-13 C:\Users\rimay\.gradle\caches\transforms-4\b0afc14f21e9c586a58eeae653a554fb\transformed\lifecycle-viewmodel-2.6.1\res
+com.voidxarena.app-annotation-experimental-1.3.0-14 C:\Users\rimay\.gradle\caches\transforms-4\cb7647871a982fc4215fc7278424adf2\transformed\annotation-experimental-1.3.0\res
+com.voidxarena.app-lifecycle-livedata-core-2.6.1-15 C:\Users\rimay\.gradle\caches\transforms-4\d3549ff7313bd5c77287a16b3a8f6bcf\transformed\lifecycle-livedata-core-2.6.1\res
+com.voidxarena.app-lifecycle-process-2.6.1-16 C:\Users\rimay\.gradle\caches\transforms-4\d7ca0521515d5ff86baa67c793190905\transformed\lifecycle-process-2.6.1\res
+com.voidxarena.app-webkit-1.9.0-17 C:\Users\rimay\.gradle\caches\transforms-4\e18db1c783a613965fd61a3cfd4ab863\transformed\webkit-1.9.0\res
+com.voidxarena.app-appcompat-1.6.1-18 C:\Users\rimay\.gradle\caches\transforms-4\e201f0f1f8812b8830e434121cdc047c\transformed\appcompat-1.6.1\res
+com.voidxarena.app-core-runtime-2.2.0-19 C:\Users\rimay\.gradle\caches\transforms-4\f6157bbd7d48fded190cddb131e9ce06\transformed\core-runtime-2.2.0\res
+com.voidxarena.app-core-splashscreen-1.0.1-20 C:\Users\rimay\.gradle\caches\transforms-4\fe561bf8b97577fecc17668ea5ad490e\transformed\core-splashscreen-1.0.1\res
+com.voidxarena.app-coordinatorlayout-1.2.0-21 C:\Users\rimay\.gradle\caches\transforms-4\ff31c0d9eeb4d37e6cfa6fab89ab5201\transformed\coordinatorlayout-1.2.0\res
+com.voidxarena.app-pngs-22 C:\Users\rimay\Desktop\Void X Arena\android\app\build\generated\res\pngs\debug
+com.voidxarena.app-resValues-23 C:\Users\rimay\Desktop\Void X Arena\android\app\build\generated\res\resValues\debug
+com.voidxarena.app-packageDebugResources-24 C:\Users\rimay\Desktop\Void X Arena\android\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.voidxarena.app-packageDebugResources-25 C:\Users\rimay\Desktop\Void X Arena\android\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.voidxarena.app-merged_res-26 C:\Users\rimay\Desktop\Void X Arena\android\app\build\intermediates\merged_res\debug
+com.voidxarena.app-debug-27 C:\Users\rimay\Desktop\Void X Arena\android\app\src\debug\res
+com.voidxarena.app-main-28 C:\Users\rimay\Desktop\Void X Arena\android\app\src\main\res
+com.voidxarena.app-packaged_res-29 C:\Users\rimay\Desktop\Void X Arena\node_modules\@capacitor\android\capacitor\build\intermediates\packaged_res\debug
+com.voidxarena.app-packaged_res-30 C:\Users\rimay\Desktop\Void X Arena\node_modules\@capacitor\app\android\build\intermediates\packaged_res\debug
+com.voidxarena.app-packaged_res-31 C:\Users\rimay\Desktop\Void X Arena\node_modules\@capacitor\splash-screen\android\build\intermediates\packaged_res\debug

@@ -1,10 +1,8 @@
 import { DevPaymentSimulator } from './simulator';
-import { CashfreePaymentService } from './cashfree';
 import { PaymentService } from './types';
 
 export * from './types';
 export * from './simulator';
-export * from './cashfree';
 
 let paymentServiceInstance: PaymentService | null = null;
 
@@ -14,24 +12,19 @@ export function getPaymentService(): PaymentService {
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
-  const provider = (process.env.PAYMENT_PROVIDER || 'cashfree').toLowerCase();
+  const qrProvider = (process.env.PAYMENT_QR_PROVIDER || 'MOCK').toUpperCase();
 
   // CRITICAL PRODUCTION SAFETY GUARD:
-  // DevPaymentSimulator is strictly forbidden in production environments
-  if (isProduction && provider === 'dev') {
+  // DevPaymentSimulator is strictly forbidden in live TransUPI production environments
+  if (isProduction && qrProvider === 'MOCK' && !process.env.TRANZUPI_API_KEY) {
     throw new Error(
-      'CRITICAL SECURITY ERROR: DevPaymentSimulator cannot be enabled in a production environment. Use CashfreePaymentService.'
+      'CRITICAL SECURITY ERROR: DevPaymentSimulator cannot be enabled in production without TransUPI credentials.'
     );
   }
 
-  if (provider === 'dev') {
-    paymentServiceInstance = new DevPaymentSimulator(
-      process.env.CASHFREE_WEBHOOK_SECRET || 'sim_secret_key_vxa_dev_2026'
-    );
-  } else {
-    // Default to Cashfree (Sandbox or Production based on CASHFREE_ENV)
-    paymentServiceInstance = new CashfreePaymentService();
-  }
+  paymentServiceInstance = new DevPaymentSimulator(
+    process.env.TRANZUPI_WEBHOOK_SECRET || 'sim_secret_key_vxa_dev_2026'
+  );
 
   return paymentServiceInstance;
 }

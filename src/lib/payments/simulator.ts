@@ -22,7 +22,7 @@ interface SimulatedOrderState {
 
 /**
  * Strict Asynchronous Development Payment Gateway Simulator.
- * Simulates real-world Cashfree payment lifecycles:
+ * Simulates real-world TransUPI payment lifecycles:
  * - Order creation leaves order strictly in PENDING.
  * - Requires real asynchronous webhook simulation or verification poll.
  * - Uses real HMAC-SHA256 signatures for webhook verification.
@@ -37,7 +37,7 @@ export class DevPaymentSimulator implements PaymentService {
   }
 
   async createOrder(params: CreateOrderParams): Promise<PaymentOrderResult> {
-    const referenceId = `sim_cf_ref_${crypto.randomBytes(6).toString('hex')}`;
+    const referenceId = `sim_upi_ref_${crypto.randomBytes(6).toString('hex')}`;
     const paymentSessionId = `sim_session_${crypto.randomBytes(12).toString('hex')}`;
 
     // Order begins strictly in PENDING state
@@ -88,7 +88,7 @@ export class DevPaymentSimulator implements PaymentService {
   }
 
   /**
-   * Generates a signed webhook payload simulating Cashfree gateway asynchronous callbacks
+   * Generates a signed webhook payload simulating TransUPI gateway asynchronous callbacks
    */
   generateSimulatedWebhook(orderId: string, outcome: 'SUCCESS' | 'FAILED'): { payload: any; signature: string } {
     const order = DevPaymentSimulator.orders.get(orderId);

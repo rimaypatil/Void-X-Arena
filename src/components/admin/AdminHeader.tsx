@@ -34,6 +34,8 @@ export const AdminHeader: React.FC<{ onMenuClick: () => void }> = ({ onMenuClick
           <img
             src="/assets/images/logo/logo-mark.png"
             alt="Void X Arena"
+            width={16}
+            height={16}
             className="h-4 w-auto object-contain shrink-0"
           />
           <span className="text-xs font-display font-bold text-void-200">

@@ -96,6 +96,28 @@ export default function EditProfilePage() {
     e.preventDefault();
     if (!accessToken) return;
 
+    const cleanUsername = username.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanUid = gameUid.trim();
+    const cleanIgn = gameName.trim();
+
+    if (cleanUsername.length < 3 || cleanUsername.length > 20 || !/^[a-zA-Z0-9_]+$/.test(cleanUsername)) {
+      setErrorMessage('Username must be 3–20 characters and contain only letters, numbers, and underscores.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+    if (cleanUid.length > 0 && !/^\d{6,15}$/.test(cleanUid)) {
+      setErrorMessage('Free Fire UID must be 6–15 digits.');
+      return;
+    }
+    if (cleanIgn.length > 40) {
+      setErrorMessage('In-game name must be 40 characters or fewer.');
+      return;
+    }
+
     setIsSaving(true);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -108,10 +130,10 @@ export default function EditProfilePage() {
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          username: username.trim(),
-          email: email.trim(),
-          gameUid: gameUid.trim(),
-          gameName: gameName.trim(),
+          username: cleanUsername,
+          email: cleanEmail,
+          gameUid: cleanUid,
+          gameName: cleanIgn,
           avatarId: selectedAvatarId,
         }),
       });
@@ -150,19 +172,19 @@ export default function EditProfilePage() {
   const previewAvatar = getAvatarById(selectedAvatarId);
 
   return (
-    <div className="space-y-5 pb-8 max-w-lg mx-auto">
+    <div className="w-full max-w-3xl mx-auto space-y-6 pb-16 md:pb-12">
       {/* Header Bar */}
       <div className="flex items-center justify-between pb-3 border-b border-void-800">
         <button
           onClick={handleBack}
-          className="p-2 rounded-xl bg-void-850 hover:bg-void-800 text-void-200 border border-void-750 transition-colors flex items-center gap-1.5 text-xs font-display font-bold uppercase"
+          className="p-2 rounded-xl bg-void-850 hover:bg-void-800 text-void-200 border border-void-750 transition-colors flex items-center gap-1.5 text-xs font-display font-bold uppercase cursor-pointer"
           aria-label="Back to Profile"
         >
           <ArrowLeft className="w-4 h-4 text-purple-bright" />
           <span>Back</span>
         </button>
 
-        <h1 className="font-display font-black text-base text-void-100 uppercase tracking-tight">
+        <h1 className="font-display font-black text-base sm:text-lg text-void-100 uppercase tracking-tight">
           Edit Player Profile
         </h1>
 
@@ -238,85 +260,81 @@ export default function EditProfilePage() {
       {/* Main Edit Form */}
       <form onSubmit={handleSave} className="space-y-5">
         {/* Profile Information Section */}
-        <div className="p-4 rounded-2xl bg-void-850 border border-void-750 space-y-3.5 shadow-card-dark">
+        <div className="p-4 sm:p-5 rounded-2xl bg-void-850 border border-void-750 space-y-4 shadow-card-dark">
           <div className="flex items-center gap-2 border-b border-void-800 pb-2">
             <UserIcon className="w-4 h-4 text-purple-bright" />
             <h3 className="font-display font-black text-xs uppercase tracking-wider text-void-100">
-              Identity Details
+              Identity & Free Fire Details
             </h3>
           </div>
 
-          {/* Username */}
-          <div>
-            <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-              Username <span className="text-status-danger">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                setIsDirty(true);
-              }}
-              placeholder="Enter unique username..."
-              className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-sans focus:outline-none focus:border-purple-brand"
-            />
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+            {/* Username */}
+            <div>
+              <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
+                Username <span className="text-status-danger">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setIsDirty(true);
+                }}
+                className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-sans focus:outline-none focus:border-purple-brand"
+              />
+            </div>
 
-          {/* Email */}
-          <div>
-            <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-              Email Address <span className="text-status-danger">*</span>
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setIsDirty(true);
-              }}
-              placeholder="Enter email address..."
-              className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-sans focus:outline-none focus:border-purple-brand"
-            />
-            <p className="text-[10px] text-void-400 mt-1">
-              Authentication email for notifications, security alerts, and wallet receipts.
-            </p>
-          </div>
+            {/* Email */}
+            <div>
+              <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
+                Email Address <span className="text-status-danger">*</span>
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setIsDirty(true);
+                }}
+                className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-sans focus:outline-none focus:border-purple-brand"
+              />
+            </div>
 
-          {/* Free Fire UID */}
-          <div>
-            <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-              Free Fire UID (Numeric ID)
-            </label>
-            <input
-              type="text"
-              value={gameUid}
-              onChange={(e) => {
-                setGameUid(e.target.value);
-                setIsDirty(true);
-              }}
-              placeholder="e.g. 776552486"
-              className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-mono font-bold focus:outline-none focus:border-purple-brand"
-            />
-          </div>
+            {/* Free Fire UID */}
+            <div>
+              <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
+                Free Fire UID (Numeric ID)
+              </label>
+              <input
+                type="text"
+                value={gameUid}
+                onChange={(e) => {
+                  setGameUid(e.target.value);
+                  setIsDirty(true);
+                }}
+                className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-mono font-bold focus:outline-none focus:border-purple-brand"
+              />
+            </div>
 
-          {/* In-Game Name */}
-          <div>
-            <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-              Free Fire In-Game Name (IGN)
-            </label>
-            <input
-              type="text"
-              value={gameName}
-              onChange={(e) => {
-                setGameName(e.target.value);
-                setIsDirty(true);
-              }}
-              placeholder="e.g. VIPER_34"
-              className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-display font-bold focus:outline-none focus:border-purple-brand"
-            />
+            {/* In-Game Name */}
+            <div>
+              <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
+                Free Fire In-Game Name (IGN)
+              </label>
+              <input
+                type="text"
+                value={gameName}
+                maxLength={40}
+                onChange={(e) => {
+                  setGameName(e.target.value);
+                  setIsDirty(true);
+                }}
+                className="w-full bg-void-900 border border-void-700 rounded-xl px-3.5 py-2 text-xs text-void-100 font-display font-bold focus:outline-none focus:border-purple-brand"
+              />
+            </div>
           </div>
         </div>
 
@@ -330,7 +348,7 @@ export default function EditProfilePage() {
               </h3>
             </div>
             <span className="text-[9px] font-display font-bold uppercase text-void-400 bg-void-900 px-2 py-0.5 rounded border border-void-750">
-              12 AVATAR SLOTS
+              12 AVATARS
             </span>
           </div>
 
@@ -352,11 +370,10 @@ export default function EditProfilePage() {
                     key={avatar.id}
                     type="button"
                     onClick={() => handleSelectAvatar(avatar)}
-                    className={`relative rounded-2xl p-1.5 transition-all flex flex-col items-center gap-1 bg-void-900 text-center ${
-                      isSelected
+                    className={`relative rounded-2xl p-1.5 transition-all flex flex-col items-center gap-1 bg-void-900 text-center ${isSelected
                         ? 'border-2 border-purple-bright bg-purple-brand/20 shadow-purple-md scale-105'
                         : 'border border-void-750 hover:border-purple-brand/50 hover:bg-void-800'
-                    }`}
+                      }`}
                   >
                     <div className="w-12 h-12 rounded-xl overflow-hidden bg-void-950 relative">
                       <img

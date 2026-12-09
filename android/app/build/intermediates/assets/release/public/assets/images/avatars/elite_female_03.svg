@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_elite_f3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a0f1d"/>
+      <stop offset="50%" stop-color="#4a1834"/>
+      <stop offset="100%" stop-color="#0e0409"/>
+    </linearGradient>
+    <linearGradient id="gold_lock_f3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bg_elite_f3)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#f472b6" stroke-width="2" opacity="0.3" stroke-dasharray="6,6"/>
+  <!-- Body -->
+  <path d="M45 180 C45 140 65 126 100 126 C135 126 155 140 155 180 Z" fill="#4a1834" stroke="#f472b6" stroke-width="1.5"/>
+  <!-- Hair -->
+  <path d="M60 50 C50 75 52 110 65 125 M140 50 C150 75 148 110 135 125" fill="none" stroke="#db2777" stroke-width="10" stroke-linecap="round"/>
+  <!-- Head -->
+  <path d="M70 65 C70 38 82 28 100 28 C118 28 130 38 130 65 C130 95 116 108 100 108 C84 108 70 95 70 65 Z" fill="#2a0f1d"/>
+  <!-- Lock Overlay Badge -->
+  <circle cx="100" cy="72" r="22" fill="#0e0409" stroke="url(#gold_lock_f3)" stroke-width="2"/>
+  <rect x="92" y="70" width="16" height="12" rx="2" fill="url(#gold_lock_f3)"/>
+  <path d="M95 70 V65 C95 62 97 60 100 60 C103 60 105 62 105 65 V70" fill="none" stroke="url(#gold_lock_f3)" stroke-width="2.5"/>
+</svg>

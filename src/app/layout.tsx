@@ -1,10 +1,11 @@
-import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Outfit } from 'next/font/google';
 import './globals.css';
 import { siteConfig } from '@/config/site';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { MobileAppShell } from '@/components/mobile/MobileAppShell';
+import { AppUpdateChecker } from '@/components/AppUpdateChecker';
+import { AuthProvider } from '@/context/AuthContext';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -82,9 +83,10 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${outfit.variable} dark scroll-smooth`}>
       <body className="bg-void-900 text-void-100 font-sans antialiased min-h-screen selection:bg-purple-brand selection:text-white">
         <CustomCursor />
-        <Suspense fallback={null}>
+        <AuthProvider>
           <MobileAppShell>{children}</MobileAppShell>
-        </Suspense>
+          <AppUpdateChecker />
+        </AuthProvider>
       </body>
     </html>
   );

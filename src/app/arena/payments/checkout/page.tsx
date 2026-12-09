@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { getApiUrl } from '@/lib/api/config';
+import { getMatchDetailHref } from '@/lib/utils/matchRouting';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ShieldCheck,
@@ -16,12 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
-
-declare global {
-  interface Window {
-    Cashfree?: any;
-  }
-}
+import { WalletQrDepositCheckout } from '@/components/payments/WalletQrDepositCheckout';
 
 function PaymentCheckoutContent() {
   const router = useRouter();
@@ -31,6 +27,11 @@ function PaymentCheckoutContent() {
   const orderId = searchParams.get('order_id') || '';
   const sessionId = searchParams.get('session_id') || '';
   const matchId = searchParams.get('match_id') || '';
+
+  // Wallet UPI QR Deposit flow when no match-joining order_id is supplied
+  if (!orderId) {
+    return <WalletQrDepositCheckout />;
+  }
 
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'SUCCESS' | 'FAILED' | 'VERIFYING'>('VERIFYING');
   const [processing, setProcessing] = useState(false);
@@ -82,39 +83,9 @@ function PaymentCheckoutContent() {
     }
   }, [orderId, accessToken, verifyPaymentAuthoritative]);
 
-  // 2. Cashfree SDK Drop-in Launch
-  const launchCashfreeCheckout = async () => {
-    if (!sessionId) {
-      // In dev mode without sessionId, enable simulator controls
-      setIsSimulatorMode(true);
-      return;
-    }
-
-    try {
-      // Dynamically load Cashfree JS SDK v3
-      if (!window.Cashfree) {
-        const script = document.createElement('script');
-        script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
-        script.async = true;
-        document.body.appendChild(script);
-
-        await new Promise((resolve) => {
-          script.onload = resolve;
-        });
-      }
-
-      const cashfree = new window.Cashfree({
-        mode: process.env.NEXT_PUBLIC_CASHFREE_ENV === 'PRODUCTION' ? 'production' : 'sandbox',
-      });
-
-      cashfree.checkout({
-        paymentSessionId: sessionId,
-        redirectTarget: '_self',
-      });
-    } catch (err: any) {
-      console.warn('Cashfree SDK initialization notice:', err.message);
-      setIsSimulatorMode(true);
-    }
+  // 2. TransUPI / Simulator Checkout Launch
+  const launchUpiCheckout = async () => {
+    setIsSimulatorMode(true);
   };
 
   // 3. Development Simulator Trigger (only for dev environment)
@@ -128,7 +99,7 @@ function PaymentCheckoutContent() {
         data: {
           order: { order_id: orderId },
           payment: {
-            cf_payment_id: `cf_sim_${Date.now()}`,
+            cf_payment_id: `upi_sim_${Date.now()}`,
             payment_status: outcome,
             payment_amount: 30.0,
             payment_currency: 'INR',
@@ -162,7 +133,7 @@ function PaymentCheckoutContent() {
           <span>Secured Tournament Checkout</span>
         </span>
         <h2 className="font-display font-black text-sm text-void-100 uppercase mt-0.5">
-          Cashfree PG Integration
+          TransUPI PG Integration
         </h2>
       </div>
 
@@ -204,7 +175,7 @@ function PaymentCheckoutContent() {
       {processing && (
         <div className="p-4 text-center text-xs text-void-300 flex items-center justify-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-purple-bright" />
-          <span>Synchronizing with Cashfree servers...</span>
+          <span>Synchronizing with TransUPI servers...</span>
         </div>
       )}
 
@@ -215,10 +186,10 @@ function PaymentCheckoutContent() {
             variant="primary"
             size="md"
             icon={<Smartphone className="w-4 h-4" />}
-            onClick={launchCashfreeCheckout}
+            onClick={launchUpiCheckout}
             className="w-full text-xs font-black shadow-purple-sm"
           >
-            Pay via UPI / Cashfree Checkout
+            Pay via TransUPI Checkout
           </Button>
 
           <Button
@@ -293,7 +264,7 @@ function PaymentCheckoutContent() {
           <Button
             variant="outline"
             size="md"
-            onClick={() => router.push(`/arena/matches/${matchId || ''}`)}
+            onClick={() => router.push(getMatchDetailHref(matchId || ''))}
             className="w-full text-xs"
           >
             Return to Match Fixture

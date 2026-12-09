@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_female_02" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#451a03"/>
+      <stop offset="50%" stop-color="#3b0764"/>
+      <stop offset="100%" stop-color="#0f051d"/>
+    </linearGradient>
+    <linearGradient id="amber_female_02" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bg_female_02)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0.4"/>
+  <!-- Armor Shoulders -->
+  <path d="M42 180 C42 140 65 126 100 126 C135 126 158 140 158 180 Z" fill="#2e1065" stroke="#fbbf24" stroke-width="1.5"/>
+  <!-- Long Hair -->
+  <path d="M58 55 C48 85 45 125 55 155 M142 55 C152 85 155 125 145 155" fill="none" stroke="#d97706" stroke-width="14" stroke-linecap="round"/>
+  <!-- Head -->
+  <path d="M72 65 C72 38 84 28 100 28 C116 28 128 38 128 65 C128 95 114 108 100 108 C86 108 72 95 72 65 Z" fill="#3b0764"/>
+  <!-- Golden Valkyrie Crown -->
+  <polygon points="65,45 80,25 92,38 100,20 108,38 120,25 135,45 100,50" fill="url(#amber_female_02)"/>
+  <!-- Visor Glasses -->
+  <polygon points="76,64 124,64 118,78 100,82 82,78" fill="url(#amber_female_02)"/>
+  <line x1="78" y1="71" x2="122" y2="71" stroke="#ffffff" stroke-width="2"/>
+</svg>

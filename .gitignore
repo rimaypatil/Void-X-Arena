@@ -31,3 +31,14 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 data/backups/
+
+# Android release signing keys (NEVER commit)
+*.jks
+*.keystore
+android/keystore.propertiesandroid/app/build/
+android/.gradle/
+android/.idea/
+android/local.properties
+server.log
+deploy_status.txt
+scratch/

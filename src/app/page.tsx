@@ -17,29 +17,20 @@ import { Footer } from '@/components/layout/Footer';
 
 export default function HomePage() {
   const router = useRouter();
-  const [isCapacitorApp, setIsCapacitorApp] = useState<boolean>(false);
-  const [checking, setChecking] = useState<boolean>(true);
+  const [isNativeApp, setIsNativeApp] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const cap = (window as any)?.Capacitor;
-      const isNative = !!(
-        cap?.isNativePlatform?.() ||
-        cap ||
-        (window.location.protocol === 'file:' || (window.location.origin.includes('localhost') && !window.location.port))
-      );
-
+      const isNative = Boolean((window as any)?.Capacitor?.isNativePlatform?.());
       if (isNative) {
-        setIsCapacitorApp(true);
+        setIsNativeApp(true);
         router.replace('/arena');
-      } else {
-        setChecking(false);
       }
     }
   }, [router]);
 
-  // Prevent flash of landing website inside the native mobile APK
-  if (checking || isCapacitorApp) {
+  // If running inside the native Android Capacitor APK, render blank background during redirect to /arena
+  if (isNativeApp) {
     return <div className="min-h-screen bg-void-950" />;
   }
 

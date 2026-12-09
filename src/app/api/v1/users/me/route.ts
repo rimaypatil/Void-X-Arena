@@ -92,8 +92,8 @@ export async function PATCH(request: NextRequest) {
     // 2. Username Validation & Uniqueness
     if (username !== undefined) {
       const userStr = String(username).trim();
-      if (!userStr || userStr.length < 3 || userStr.length > 30) {
-        return Api.validationError('Username must be between 3 and 30 characters long.');
+      if (!userStr || userStr.length < 3 || userStr.length > 20) {
+        return Api.validationError('Username must be between 3 and 20 characters long.');
       }
       if (!/^[a-zA-Z0-9_]+$/.test(userStr)) {
         return Api.validationError('Username can only contain letters, numbers, and underscores.');
@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest) {
     // 3. Email Validation & Uniqueness
     if (email !== undefined) {
       const emailStr = String(email).toLowerCase().trim();
-      if (!emailStr || !emailStr.includes('@') || !emailStr.includes('.')) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr)) {
         return Api.validationError('A valid email address is required.');
       }
 
@@ -130,19 +130,35 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    // 4. Free Fire UID Validation
+    // 4. Free Fire UID Validation & Uniqueness
     if (gameUid !== undefined && gameUid !== null && String(gameUid).trim().length > 0) {
       const uidStr = String(gameUid).trim();
-      if (uidStr.length < 5 || uidStr.length > 20) {
-        return Api.validationError('Free Fire UID must be a valid ID (5-20 characters).');
+      if (!/^\d{6,15}$/.test(uidStr)) {
+        return Api.validationError('Free Fire UID must be 6–15 digits.');
+      }
+
+      const existingUid = await prisma.user.findFirst({
+        where: {
+          gameUid: uidStr,
+          id: { not: authUser.userId },
+        },
+      });
+
+      if (existingUid) {
+        return Api.error(
+          ErrorCodes.VALIDATION_ERROR,
+          'This Free Fire UID is already registered to another account.',
+          undefined,
+          409
+        );
       }
     }
 
-    // 5. Free Fire IGN Validation
+    // 5. Free Fire IGN Validation (unrestricted Unicode paste, trimmed, max 40 chars)
     if (gameName !== undefined && gameName !== null && String(gameName).trim().length > 0) {
       const ignStr = String(gameName).trim();
-      if (ignStr.length < 2 || ignStr.length > 30) {
-        return Api.validationError('In-game name must be between 2 and 30 characters.');
+      if (ignStr.length < 1 || ignStr.length > 40) {
+        return Api.validationError('In-game name must be between 1 and 40 characters.');
       }
     }
 

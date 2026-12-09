@@ -14,55 +14,105 @@ export async function POST(request: NextRequest) {
 
     const { email, username, password, fullName, phone, gameUid, gameName } = body;
 
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const normalizedUsername = typeof username === 'string' ? username.trim() : '';
+    const rawPassword = typeof password === 'string' ? password : '';
+    const normalizedGameUid = typeof gameUid === 'string' ? gameUid.trim() : '';
+    // Preserve exact pasted Unicode symbols, emojis, and zero-width joiners in IGN
+    const normalizedGameName = typeof gameName === 'string' ? gameName.trim() : '';
+    const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
+
     // Strict validation
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
-      return Api.validationError('A valid email address is required.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return Api.validationError('Please enter a valid email address.');
     }
 
-    if (!username || typeof username !== 'string' || username.length < 3) {
-      return Api.validationError('Username must be at least 3 alphanumeric characters.');
+    if (
+      normalizedUsername.length < 3 ||
+      normalizedUsername.length > 20 ||
+      !/^[a-zA-Z0-9_]+$/.test(normalizedUsername)
+    ) {
+      return Api.validationError(
+        'Username must be 3–20 characters and contain only letters, numbers, and underscores.'
+      );
     }
 
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return Api.validationError('Password must be at least 6 characters long.');
+    if (rawPassword.trim().length === 0 || rawPassword.length < 6 || rawPassword.length > 128) {
+      return Api.validationError(
+        'Password must be 6–128 characters and cannot be whitespace only.'
+      );
     }
 
-    // Check for existing user
+    if (!/^\d{6,15}$/.test(normalizedGameUid)) {
+      return Api.validationError('Free Fire UID is required and must be 6–15 digits.');
+    }
+
+    if (normalizedGameName.length < 1 || normalizedGameName.length > 40) {
+      return Api.validationError(
+        'In-Game Name (IGN) is required and must be 40 characters or fewer.'
+      );
+    }
+
+    // Check for existing user (case-insensitive email & username, exact Free Fire UID)
     const existing = await prisma.user.findFirst({
       where: {
         OR: [
-          { email: email.toLowerCase().trim() },
-          { username: username.trim() },
-          ...(phone ? [{ phone: phone.trim() }] : []),
+          { email: { equals: normalizedEmail, mode: 'insensitive' } },
+          { username: { equals: normalizedUsername, mode: 'insensitive' } },
+          { gameUid: normalizedGameUid },
+          ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
         ],
       },
     });
 
     if (existing) {
-      if (existing.email === email.toLowerCase().trim()) {
-        return Api.error(ErrorCodes.VALIDATION_ERROR, 'An account with this email already exists.');
+      if (existing.email.toLowerCase() === normalizedEmail) {
+        return Api.error(
+          ErrorCodes.VALIDATION_ERROR,
+          'An account with this email address already exists.',
+          undefined,
+          409
+        );
       }
-      if (existing.username.toLowerCase() === username.trim().toLowerCase()) {
-        return Api.error(ErrorCodes.VALIDATION_ERROR, 'This username is already taken. Please choose another.');
+      if (existing.username.toLowerCase() === normalizedUsername.toLowerCase()) {
+        return Api.error(
+          ErrorCodes.VALIDATION_ERROR,
+          'This username is already taken. Please choose another.',
+          undefined,
+          409
+        );
       }
-      return Api.error(ErrorCodes.VALIDATION_ERROR, 'Phone number is already associated with another account.');
+      if (existing.gameUid === normalizedGameUid) {
+        return Api.error(
+          ErrorCodes.VALIDATION_ERROR,
+          'This Free Fire UID is already registered to another account.',
+          undefined,
+          409
+        );
+      }
+      return Api.error(
+        ErrorCodes.VALIDATION_ERROR,
+        'Phone number is already associated with another account.',
+        undefined,
+        409
+      );
     }
 
     // Securely hash password
-    const passwordHash = await PasswordService.hash(password);
+    const passwordHash = await PasswordService.hash(rawPassword);
 
     // Create user and initialize wallet atomically
     const user = await prisma.user.create({
       data: {
-        email: email.toLowerCase().trim(),
-        username: username.trim(),
-        fullName: fullName?.trim() || null,
-        phone: phone?.trim() || null,
+        email: normalizedEmail,
+        username: normalizedUsername,
+        fullName: typeof fullName === 'string' && fullName.trim() ? fullName.trim() : null,
+        phone: normalizedPhone || null,
         passwordHash,
         role: 'USER', // Strictly non-privileged
         status: 'ACTIVE',
-        gameUid: gameUid?.trim() || null,
-        gameName: gameName?.trim() || null,
+        gameUid: normalizedGameUid,
+        gameName: normalizedGameName,
         wallet: {
           create: {
             balance: 0,
@@ -136,6 +186,18 @@ export async function POST(request: NextRequest) {
       201
     );
   } catch (error: any) {
+    if (error?.code === 'P2002') {
+      const target = Array.isArray(error?.meta?.target) ? error.meta.target.join(',') : '';
+      if (target.includes('email')) {
+        return Api.error(ErrorCodes.VALIDATION_ERROR, 'An account with this email address already exists.', undefined, 409);
+      }
+      if (target.includes('username')) {
+        return Api.error(ErrorCodes.VALIDATION_ERROR, 'This username is already taken. Please choose another.', undefined, 409);
+      }
+      if (target.includes('gameUid')) {
+        return Api.error(ErrorCodes.VALIDATION_ERROR, 'This Free Fire UID is already registered to another account.', undefined, 409);
+      }
+    }
     return Api.serverError('Registration failed due to a server error', error.message);
   }
 }

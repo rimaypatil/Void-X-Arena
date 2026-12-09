@@ -118,7 +118,10 @@ export const FreeFireArena: React.FC = () => {
               className="group relative flex flex-col rounded-2xl overflow-hidden bg-void-850 border border-void-600 hover:border-purple-brand/80 transition-all duration-300 shadow-card-dark hover:shadow-purple-sm"
             >
               {/* Card Image Wrapper with 16:10 Aspect Ratio on Desktop & Controlled Height on Mobile */}
-              <div className="relative w-full aspect-[16/10] sm:aspect-[16/10] overflow-hidden bg-void-900">
+              <div
+                style={{ position: 'relative' }}
+                className="relative w-full aspect-[16/10] sm:aspect-[16/10] overflow-hidden bg-void-900"
+              >
                 <Image
                   src={card.imageSrc}
                   alt={card.imageAlt}

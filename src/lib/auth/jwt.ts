@@ -78,7 +78,7 @@ export class JwtService {
   }
 
   /**
-   * Generates a short-lived access token (default 15 minutes = 900 seconds)
+   * Generates a durable access token (default 7 days = 604800 seconds)
    */
   static generateAccessToken(params: {
     userId: string;
@@ -87,7 +87,7 @@ export class JwtService {
     gameUid?: string | null;
   }): { token: string; expiresInSeconds: number } {
     const now = Math.floor(Date.now() / 1000);
-    const expiresInSeconds = 900; // 15m
+    const expiresInSeconds = 7 * 24 * 60 * 60; // 7 days
     const payload: TokenPayload = {
       ...params,
       type: 'access',

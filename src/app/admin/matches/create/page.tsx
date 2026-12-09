@@ -6,23 +6,28 @@ import Link from 'next/link';
 import { Swords, ArrowLeft, PlusCircle, Trash2, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import {
+  ASSIGNABLE_TOURNAMENT_CATEGORIES,
+  getCategoryDefaults,
+  TournamentCategory,
+} from '@/lib/tournament/categories';
+import { BannerPicker } from '@/components/admin/BannerPicker';
+import { parseIstScheduleToDate } from '@/lib/time/ist';
 
 export default function CreateMatchPage() {
   const router = useRouter();
   const { accessToken } = useAuth();
 
-  const [games, setGames] = useState<Array<{ id: string; name: string; gameMode: string; playerCount: number }>>([]);
-  const [loadingGames, setLoadingGames] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form State
-  const [gameId, setGameId] = useState('');
+  const [category, setCategory] = useState<TournamentCategory>('BR_SOLO');
   const [contestId, setContestId] = useState(`VXA-FF-${Math.floor(1000 + Math.random() * 9000)}`);
   const [title, setTitle] = useState('');
   const [bannerImage, setBannerImage] = useState('/assets/images/freefire/battle-royale.jpg');
-  const [gameMode, setGameMode] = useState('BATTLE_ROYALE_SQUAD');
-  const [teamType, setTeamType] = useState<'SOLO' | 'DUO' | 'SQUAD'>('SQUAD');
+  const [gameMode, setGameMode] = useState('BATTLE_ROYALE_SOLO');
+  const [teamType, setTeamType] = useState<'SOLO' | 'DUO' | 'SQUAD'>('SOLO');
   const [map, setMap] = useState('Bermuda');
   const [matchDate, setMatchDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [matchTime, setMatchTime] = useState('08:00 PM IST');
@@ -45,31 +50,6 @@ export default function CreateMatchPage() {
     'All participants must use verified in-game IDs submitted during registration.',
     'Strict zero-tolerance anti-cheat policy with referee match logging.',
   ]);
-
-  useEffect(() => {
-    const fetchGames = async () => {
-      try {
-        const res = await fetch('/api/v1/admin/games', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          setGames(json.data);
-          if (json.data.length > 0) {
-            setGameId(json.data[0].id);
-            setGameMode(json.data[0].gameMode);
-            setTotalSlots(json.data[0].playerCount);
-          }
-        }
-      } catch {
-        setError('Failed to fetch esports games.');
-      } finally {
-        setLoadingGames(false);
-      }
-    };
-
-    if (accessToken) fetchGames();
-  }, [accessToken]);
 
   const handleAddPrizeTier = () => {
     const nextRank = prizeDist.length + 1;
@@ -107,15 +87,15 @@ export default function CreateMatchPage() {
     setSubmitting(true);
     setError(null);
 
-    const matchDateTime = new Date(`${matchDate}T19:30:00`);
+    const matchDateTime = parseIstScheduleToDate(matchDate, matchTime);
     const regStart = new Date(Date.now() - 3600000);
     const regEnd = matchDateTime;
 
     const payload = {
       contestId,
       title,
+      category,
       bannerImage,
-      gameId,
       gameMode,
       teamType,
       matchType: 'CLASSIC_CUSTOM',
@@ -185,39 +165,35 @@ export default function CreateMatchPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Section 1: Basic Game & Title */}
+        {/* Section 1: Tournament Category & Identity */}
         <div className="p-5 rounded-2xl bg-void-900 border border-void-700/80 space-y-4 shadow-xl">
           <h3 className="text-xs font-display font-black text-purple-bright uppercase tracking-wider">
-            1. Esports Game & Basic Identity
+            1. Tournament Category & Basic Identity
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-                Esports Game
+                Tournament Category <span className="text-purple-bright">*</span>
               </label>
-              {loadingGames ? (
-                <div className="text-xs text-void-400 font-mono py-2">Loading games...</div>
-              ) : (
-                <select
-                  value={gameId}
-                  onChange={(e) => {
-                    setGameId(e.target.value);
-                    const selected = games.find((g) => g.id === e.target.value);
-                    if (selected) {
-                      setGameMode(selected.gameMode);
-                      setTotalSlots(selected.playerCount);
-                    }
-                  }}
-                  className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
-                >
-                  {games.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} ({g.gameMode})
-                    </option>
-                  ))}
-                </select>
-              )}
+              <select
+                value={category}
+                onChange={(e) => {
+                  const nextCat = e.target.value as TournamentCategory;
+                  const defaults = getCategoryDefaults(nextCat);
+                  setCategory(nextCat);
+                  setTeamType(defaults.teamType);
+                  setTotalSlots(defaults.totalSlots);
+                  setGameMode(defaults.gameMode);
+                }}
+                className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-purple-bright font-display font-bold focus:outline-none focus:border-purple-brand"
+              >
+                {ASSIGNABLE_TOURNAMENT_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name} ({cat.badge})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -229,7 +205,6 @@ export default function CreateMatchPage() {
                 required
                 value={contestId}
                 onChange={(e) => setContestId(e.target.value)}
-                placeholder="e.g. VXA-FF-001"
                 className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
               />
             </div>
@@ -245,7 +220,6 @@ export default function CreateMatchPage() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Bermuda Squad Bloodbath #44"
                 className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
               />
             </div>
@@ -259,7 +233,6 @@ export default function CreateMatchPage() {
                 required
                 value={map}
                 onChange={(e) => setMap(e.target.value)}
-                placeholder="e.g. Bermuda, Purgatory, Kalahari"
                 className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
               />
             </div>
@@ -283,7 +256,9 @@ export default function CreateMatchPage() {
 
             <div>
               <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
-                Total Slots
+                {teamType === 'DUO' || teamType === 'SQUAD'
+                  ? 'Total Team Slots (1 Slot = Entire Team)'
+                  : 'Total Slots'}
               </label>
               <input
                 type="number"
@@ -296,17 +271,11 @@ export default function CreateMatchPage() {
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-3">
               <label className="block text-[11px] font-display font-bold uppercase text-void-300 mb-1">
                 Banner Image URL
               </label>
-              <input
-                type="text"
-                required
-                value={bannerImage}
-                onChange={(e) => setBannerImage(e.target.value)}
-                className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
-              />
+              <BannerPicker value={bannerImage} onChange={setBannerImage} />
             </div>
           </div>
         </div>
@@ -340,7 +309,6 @@ export default function CreateMatchPage() {
                 required
                 value={matchTime}
                 onChange={(e) => setMatchTime(e.target.value)}
-                placeholder="e.g. 08:30 PM IST"
                 className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
               />
             </div>
@@ -391,7 +359,6 @@ export default function CreateMatchPage() {
                 min={0}
                 value={perKillPrize}
                 onChange={(e) => setPerKillPrize(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                placeholder="e.g. 25"
                 className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
               />
             </div>
@@ -423,7 +390,6 @@ export default function CreateMatchPage() {
                     value={tier.prize}
                     onChange={(e) => handlePrizeChange(idx, 'prize', parseFloat(e.target.value))}
                     className="flex-1 bg-void-800 border border-void-700 rounded-xl px-3 py-1.5 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
-                    placeholder="Prize amount in ₹"
                   />
                   {prizeDist.length > 1 && (
                     <button
@@ -464,7 +430,6 @@ export default function CreateMatchPage() {
                   type="text"
                   value={ruleText}
                   onChange={(e) => handleRuleChange(idx, e.target.value)}
-                  placeholder="Enter tournament rule..."
                   className="flex-1 bg-void-800 border border-void-700 rounded-xl px-3 py-1.5 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
                 />
                 <button

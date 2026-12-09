@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { Api } from '@/lib/api/response';
 import { AuthMiddleware } from '@/lib/auth/middleware';
-import { MatchCancellationService } from '@/lib/tournament/matchCancellation';
+import { AdminMatchService } from '@/lib/tournament/adminMatchService';
 
 export async function POST(
   request: NextRequest,
@@ -18,11 +18,11 @@ export async function POST(
     const body = await request.json().catch(() => null);
     const reason = body?.reason?.trim() || 'Administrative fixture cancellation';
 
-    const result = await MatchCancellationService.cancelMatchWithRefunds({
+    const result = await AdminMatchService.cancelMatchAndRefund(
       matchId,
-      adminUserId: adminUser.userId,
-      reason,
-    });
+      adminUser.userId,
+      reason
+    );
 
     return Api.success({
       message: `Match cancelled. ${result.totalJoiningsRefunded} joinings refunded.`,

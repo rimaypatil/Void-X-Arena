@@ -7,9 +7,13 @@ import {
   LayoutDashboard,
   Swords,
   Gamepad2,
+  Image as ImageIcon,
   Trophy,
   CreditCard,
+  Landmark,
+  Receipt,
   Users,
+  HelpCircle,
   ShieldAlert,
   Settings,
   ArrowUpRight,
@@ -21,10 +25,15 @@ import { useAuth } from '@/context/AuthContext';
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { label: 'Matches', href: '/admin/matches', icon: Swords },
+  { label: 'Banner Library', href: '/admin/banners', icon: ImageIcon },
   { label: 'Games', href: '/admin/games', icon: Gamepad2 },
   { label: 'Results & Scoring', href: '/admin/results', icon: Trophy },
   { label: 'Payments & Refunds', href: '/admin/payments', icon: CreditCard },
+  { label: 'Withdrawals', href: '/admin/withdrawals', icon: ArrowUpRight },
+  { label: 'Financial Ledger', href: '/admin/finance', icon: Landmark },
+  { label: 'Match Collections', href: '/admin/finance/matches', icon: Receipt },
   { label: 'Contenders & Wallets', href: '/admin/users', icon: Users },
+  { label: 'Support & Tickets', href: '/admin/support', icon: HelpCircle },
   { label: 'Audit Logs', href: '/admin/audit', icon: ShieldAlert },
   { label: 'Settings & Banners', href: '/admin/settings', icon: Settings },
 ];
@@ -58,6 +67,8 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
             <img
               src="/assets/images/logo/logo-mark.png"
               alt="Void X Arena Emblem"
+              width={32}
+              height={32}
               className="h-8 w-auto object-contain shrink-0"
             />
             <div>

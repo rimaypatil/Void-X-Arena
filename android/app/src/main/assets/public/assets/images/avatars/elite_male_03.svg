@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg_elite_m3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1e24"/>
+      <stop offset="50%" stop-color="#2b2d42"/>
+      <stop offset="100%" stop-color="#0a0a0f"/>
+    </linearGradient>
+    <linearGradient id="gold_lock3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bg_elite_m3)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#8d99ae" stroke-width="2" opacity="0.3" stroke-dasharray="6,6"/>
+  <!-- Heavy Armor -->
+  <path d="M40 180 C40 132 60 118 100 118 C140 118 160 132 160 180 Z" fill="#2b2d42" stroke="#8d99ae" stroke-width="2"/>
+  <!-- Helmet Base -->
+  <path d="M60 65 C60 30 76 18 100 18 C124 18 140 30 140 65 C140 96 124 112 100 112 C76 112 60 96 60 65 Z" fill="#1e1e24" stroke="#8d99ae" stroke-width="2"/>
+  <!-- Horns/Wings -->
+  <path d="M55 45 L35 25 L65 35 M145 45 L165 25 L135 35" fill="none" stroke="#8d99ae" stroke-width="3" opacity="0.5"/>
+  <!-- Lock Overlay Badge -->
+  <circle cx="100" cy="72" r="22" fill="#0a0a0f" stroke="url(#gold_lock3)" stroke-width="2"/>
+  <rect x="92" y="70" width="16" height="12" rx="2" fill="url(#gold_lock3)"/>
+  <path d="M95 70 V65 C95 62 97 60 100 60 C103 60 105 62 105 65 V70" fill="none" stroke="url(#gold_lock3)" stroke-width="2.5"/>
+</svg>

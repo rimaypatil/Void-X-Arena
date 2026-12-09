@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db/prisma';
-import { Prisma, TransactionType, JoiningStatus } from '@prisma/client';
+import { Prisma, TransactionType, JoiningStatus, MatchStatus, ResultStatus } from '@prisma/client';
 import { AdminAuditService } from '@/lib/audit/adminAudit';
 import { WalletService } from '@/lib/wallet/walletService';
 
@@ -76,16 +76,46 @@ export class PlayerStatsService {
       throw new Error(`User with ID ${userId} not found.`);
     }
 
-    // 1. Fetch/provision PlayerStats
-    const playerStats = await this.getOrCreatePlayerStats(userId, tx);
+    // 1. Query published match results for this player (authoritative source)
+    const publishedResults = await tx.resultPlayer.findMany({
+      where: {
+        userId,
+        matchResult: {
+          status: ResultStatus.PUBLISHED,
+          match: {
+            status: MatchStatus.RESULTED,
+          },
+        },
+      },
+      select: {
+        rank: true,
+        kills: true,
+        isWinner: true,
+        matchResult: {
+          select: {
+            matchId: true,
+          },
+        },
+      },
+    });
 
-    // 2. Count distinct confirmed tournament joinings
-    const totalMatches = await tx.joining.count({
+    // 2. Count confirmed joinings in finalized (RESULTED) matches
+    const confirmedResultedJoiningsCount = await tx.joining.count({
       where: {
         userId,
         status: JoiningStatus.CONFIRMED,
+        match: {
+          status: MatchStatus.RESULTED,
+        },
       },
     });
+
+    const distinctResultMatchIds = new Set(publishedResults.map((r) => r.matchResult.matchId));
+    const totalMatches = Math.max(confirmedResultedJoiningsCount, distinctResultMatchIds.size);
+
+    const booyahs = publishedResults.filter((r) => r.rank === 1).length;
+    const podiumFinishes = publishedResults.filter((r) => r.rank >= 1 && r.rank <= 3).length;
+    const verifiedKills = publishedResults.reduce((sum, r) => sum + Number(r.kills || 0), 0);
 
     // 3. Compute real total earnings from wallet transactions (PRIZE_WIN + positive ADJUSTMENT)
     const walletTxAggregation = await tx.walletTransaction.aggregate({
@@ -104,10 +134,7 @@ export class PlayerStatsService {
     const totalEarnings = Number(walletTxAggregation._sum.amount || 0);
 
     // 4. Calculate Win Rate
-    const booyahs = playerStats.booyahs;
-    const winRate = totalMatches > 0
-      ? Number(((booyahs / totalMatches) * 100).toFixed(1))
-      : 0;
+    const winRate = totalMatches > 0 ? Math.round((booyahs / totalMatches) * 100) : 0;
 
     // 5. Fetch wallet balance summary
     const wallet = await WalletService.getWallet(userId, tx);
@@ -121,8 +148,8 @@ export class PlayerStatsService {
       avatarUrl: user.avatarUrl,
       totalMatches,
       booyahs,
-      podiumFinishes: playerStats.podiumFinishes,
-      verifiedKills: playerStats.verifiedKills,
+      podiumFinishes,
+      verifiedKills,
       winRate,
       totalEarnings,
       wallet: {

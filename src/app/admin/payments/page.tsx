@@ -72,7 +72,7 @@ export default function AdminPaymentsPage() {
             Financial Ledger & Reconciliation
           </h1>
           <p className="text-xs text-void-400 mt-1">
-            Authoritative Cashfree payment intents, webhook settlements, and automated refund lifecycle audits.
+            Authoritative TransUPI payment intents, webhook settlements, and automated refund lifecycle audits.
           </p>
         </div>
 
@@ -131,7 +131,6 @@ export default function AdminPaymentsPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Order ID, Ref..."
               className="w-full bg-void-850 border border-void-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand font-mono"
             />
           </div>
@@ -219,7 +218,7 @@ export default function AdminPaymentsPage() {
 
                     {/* Gateway */}
                     <td className="p-3.5 font-mono text-[11px] text-void-400">
-                      <div>{item.gatewayName || 'CASHFREE'}</div>
+                      <div>{item.gatewayName || 'TRANZUPI'}</div>
                       <div className="text-[10px] text-void-500">
                         Ref: {item.gatewayReferenceId || item.gatewayRefundId || 'Direct'}
                       </div>

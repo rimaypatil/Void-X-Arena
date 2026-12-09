@@ -215,7 +215,7 @@ export default function AdminMatchClient({ params }: { params: { id: string } })
             <div className="flex items-center gap-2 font-mono text-[11px] text-void-400 mt-0.5">
               <span className="text-purple-bright">{match.contestId}</span>
               <span>•</span>
-              <span>{match.game?.name}</span>
+              <span className="text-purple-bright font-medium">{match.category?.replace(/_/g, ' ') || 'ALL ARENAS'}</span>
               <span>•</span>
               <span>{match.map}</span>
               <span>•</span>
@@ -452,7 +452,6 @@ export default function AdminMatchClient({ params }: { params: { id: string } })
               required
               value={newRuleText}
               onChange={(e) => setNewRuleText(e.target.value)}
-              placeholder="Add new tournament rule (e.g. Gun properties OFF, Grenades allowed)..."
               className="flex-1 bg-void-850 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 focus:outline-none focus:border-purple-brand"
             />
             <Button type="submit" variant="primary" size="sm" disabled={savingRule}>
@@ -501,7 +500,6 @@ export default function AdminMatchClient({ params }: { params: { id: string } })
                   required
                   value={roomId}
                   onChange={(e) => setRoomId(e.target.value)}
-                  placeholder="e.g. 984120"
                   className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
                 />
               </div>
@@ -515,7 +513,6 @@ export default function AdminMatchClient({ params }: { params: { id: string } })
                   required
                   value={roomPassword}
                   onChange={(e) => setRoomPassword(e.target.value)}
-                  placeholder="e.g. 7788"
                   className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
                 />
               </div>

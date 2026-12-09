@@ -18,7 +18,7 @@ export const siteConfig = {
     { label: 'Contact', href: '#contact' },
   ],
   downloadUrls: {
-    android: process.env.NEXT_PUBLIC_ANDROID_APK_URL || '#app-download',
+    android: '/api/v1/app/download',
     ios: '#',
     webArena: '#free-fire',
   },

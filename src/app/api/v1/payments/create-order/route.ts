@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
         },
       });
     } catch (gatewayErr: any) {
-      console.error(`[PAYMENT_GATEWAY_ERROR] Failed to create Cashfree order:`, gatewayErr.message);
+      console.error(`[PAYMENT_GATEWAY_ERROR] Failed to create TransUPI order:`, gatewayErr.message);
       return Api.serverError('Payment gateway communication error. Please try again.');
     }
 

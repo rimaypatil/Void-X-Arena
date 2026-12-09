@@ -1,4 +1,4 @@
-export type PaymentGatewayType = 'CASHFREE' | 'SIMULATOR';
+export type PaymentGatewayType = 'TRANZUPI' | 'SIMULATOR';
 
 export interface CreateOrderParams {
   orderId: string;

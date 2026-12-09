@@ -41,10 +41,7 @@ interface MatchItem {
   confirmedPlayersCount: number;
   roomId?: string | null;
   roomPassword?: string | null;
-  game: {
-    name: string;
-    badge?: string;
-  };
+  category?: string;
 }
 
 export default function AdminMatchesPage() {
@@ -293,7 +290,6 @@ export default function AdminMatchesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ID or title..."
               className="w-full bg-void-850 border border-void-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-void-100 placeholder-void-500 focus:outline-none focus:border-purple-brand"
             />
           </div>
@@ -354,7 +350,7 @@ export default function AdminMatchesPage() {
                       <div className="flex items-center gap-1.5 mt-0.5 font-mono text-[10px] text-void-400">
                         <span className="text-purple-bright">{m.contestId}</span>
                         <span>•</span>
-                        <span>{m.game.name}</span>
+                        <span className="text-purple-bright font-medium">{m.category?.replace(/_/g, ' ') || 'ALL ARENAS'}</span>
                         <span>•</span>
                         <span>{m.map}</span>
                       </div>
@@ -533,7 +529,6 @@ export default function AdminMatchesPage() {
                   required
                   value={roomIdInput}
                   onChange={(e) => setRoomIdInput(e.target.value)}
-                  placeholder="e.g. 984120"
                   className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
                 />
               </div>
@@ -547,7 +542,6 @@ export default function AdminMatchesPage() {
                   required
                   value={roomPasswordInput}
                   onChange={(e) => setRoomPasswordInput(e.target.value)}
-                  placeholder="e.g. 7788"
                   className="w-full bg-void-800 border border-void-700 rounded-xl px-3 py-2 text-xs text-void-100 font-mono focus:outline-none focus:border-purple-brand"
                 />
               </div>

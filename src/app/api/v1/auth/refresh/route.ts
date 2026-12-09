@@ -4,10 +4,20 @@ import { ErrorCodes } from '@/lib/api/errors';
 import { JwtService } from '@/lib/auth/jwt';
 import { prisma } from '@/lib/db/prisma';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
-    const refreshToken = body?.refreshToken;
+    const portal = body?.portal === 'ADMIN' ? 'ADMIN' : 'PLAYER';
+    const cookieName = portal === 'ADMIN' ? 'vxa_admin_refresh_token' : 'vxa_player_refresh_token';
+    const cookieToken =
+      request.cookies.get(cookieName)?.value ||
+      (portal === 'PLAYER'
+        ? request.cookies.get('vxa_refresh_token')?.value ||
+          request.cookies.get('refreshToken')?.value
+        : undefined);
+    const refreshToken = body?.refreshToken || cookieToken;
 
     if (!refreshToken || typeof refreshToken !== 'string') {
       return Api.validationError('Refresh token is required.');
@@ -63,7 +73,19 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return Api.success({
+    const response = Api.success({
+      user: {
+        id: tokenRecord.user.id,
+        email: tokenRecord.user.email,
+        username: tokenRecord.user.username,
+        fullName: tokenRecord.user.fullName,
+        phone: tokenRecord.user.phone,
+        avatarUrl: tokenRecord.user.avatarUrl,
+        avatarId: tokenRecord.user.avatarId,
+        role: tokenRecord.user.role,
+        gameUid: tokenRecord.user.gameUid,
+        gameName: tokenRecord.user.gameName,
+      },
       tokens: {
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
@@ -71,6 +93,13 @@ export async function POST(request: NextRequest) {
         tokenType: 'Bearer',
       },
     });
+    response.cookies.set(cookieName, newRefreshToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60,
+    });
+    return response;
   } catch (error: any) {
     return Api.serverError('Token refresh failed', error.message);
   }

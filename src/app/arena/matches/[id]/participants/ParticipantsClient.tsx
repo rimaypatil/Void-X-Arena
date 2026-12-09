@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Users, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
 import { getApiUrl } from '@/lib/api/config';
+import { resolveMatchId } from '@/lib/utils/matchRouting';
 
 interface Participant {
   id: string;
@@ -16,8 +17,19 @@ interface Participant {
   joinedAt: string;
 }
 
-export default function ParticipantsClient({ params }: { params: { id: string } }) {
+export default function ParticipantsClient({ params }: { params?: { id?: string } }) {
   const router = useRouter();
+
+  // Dynamically resolve actual match ID from URL query params, path, or params prop
+  const [matchId, setMatchId] = useState<string>(() => resolveMatchId(params?.id));
+
+  useEffect(() => {
+    const resolved = resolveMatchId(params?.id);
+    if (resolved) {
+      setMatchId(resolved);
+    }
+  }, [params?.id]);
+
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [confirmedCount, setConfirmedCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -25,10 +37,11 @@ export default function ParticipantsClient({ params }: { params: { id: string } 
 
   useEffect(() => {
     const fetchJoinings = async () => {
+      if (!matchId) return;
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(getApiUrl(`/api/v1/matches/${params.id}/joinings`));
+        const res = await fetch(getApiUrl(`/api/v1/matches/${matchId}/joinings`));
         const json = await res.json();
         if (json.success && json.data) {
           setParticipants(json.data.participants || []);
@@ -44,7 +57,7 @@ export default function ParticipantsClient({ params }: { params: { id: string } 
     };
 
     fetchJoinings();
-  }, [params.id]);
+  }, [matchId]);
 
   // Group by teamNumber
   const teamsMap = new Map<number, Participant[]>();

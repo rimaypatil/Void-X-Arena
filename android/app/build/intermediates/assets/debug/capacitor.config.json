@@ -1,0 +1,35 @@
+{
+	"appId": "com.voidxarena.app",
+	"appName": "Void X Arena",
+	"webDir": "out",
+	"server": {
+		"androidScheme": "https",
+		"cleartext": true,
+		"allowNavigation": [
+			"127.0.0.1:8085",
+			"127.0.0.1:8000",
+			"127.0.0.1",
+			"localhost",
+			"voidxarena.gg",
+			"*.voidxarena.gg",
+			"api.cashfree.com",
+			"sandbox.cashfree.com",
+			"fonts.googleapis.com",
+			"fonts.gstatic.com"
+		]
+	},
+	"plugins": {
+		"CapacitorHttp": {
+			"enabled": true
+		},
+		"SplashScreen": {
+			"launchShowDuration": 2000,
+			"launchAutoHide": true,
+			"backgroundColor": "#08080D",
+			"showSpinner": false,
+			"spinnerColor": "#7c3aed",
+			"androidScaleType": "CENTER_CROP",
+			"splashFullScreen": true
+		}
+	}
+}

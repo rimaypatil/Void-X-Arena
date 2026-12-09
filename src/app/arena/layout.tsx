@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
+import '@/app/globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ArenaShell } from '@/components/arena/ArenaShell';
 import { SystemOverlay } from '@/components/arena/SystemOverlay';

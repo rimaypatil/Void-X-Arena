@@ -6,6 +6,14 @@ import Link from 'next/link';
 import { Swords, ArrowLeft, Save, ShieldCheck, RefreshCw, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import {
+  ASSIGNABLE_TOURNAMENT_CATEGORIES,
+  getCategoryDefaults,
+  isAssignableTournamentCategory,
+  TournamentCategory,
+} from '@/lib/tournament/categories';
+import { BannerPicker } from '@/components/admin/BannerPicker';
+import { getIstDateString, parseIstScheduleToDate } from '@/lib/time/ist';
 
 export default function EditMatchClient({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -20,6 +28,7 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
   // Form State
   const [contestId, setContestId] = useState('');
   const [status, setStatus] = useState('');
+  const [category, setCategory] = useState<TournamentCategory>('BR_SOLO');
   const [title, setTitle] = useState('');
   const [bannerImage, setBannerImage] = useState('');
   const [gameMode, setGameMode] = useState('');
@@ -37,6 +46,8 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
 
   // Prize Distribution Builder
   const [prizeDist, setPrizeDist] = useState<Array<{ rank: number; prize: number }>>([]);
+  // Dynamic Rules Builder
+  const [rules, setRules] = useState<string[]>([]);
 
   useEffect(() => {
     const fetchMatch = async () => {
@@ -50,13 +61,14 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
           const m = json.data;
           setContestId(m.contestId);
           setStatus(m.status);
+          setCategory(isAssignableTournamentCategory(m.category) ? m.category : 'BR_SOLO');
           setTitle(m.title);
           setBannerImage(m.bannerImage);
           setGameMode(m.gameMode);
           setTeamType(m.teamType);
           setMatchType(m.matchType || 'CLASSIC_CUSTOM');
           setMap(m.map);
-          setMatchDate(m.matchDate ? new Date(m.matchDate).toISOString().slice(0, 10) : '');
+          setMatchDate(m.matchDate ? getIstDateString(m.matchDate) : '');
           setMatchTime(m.matchTime || '');
           setEntryFee(m.entryFee);
           setPrizeAmount(m.prizeAmount);
@@ -66,6 +78,9 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
           setRoomPassword(m.roomPassword || '');
           if (Array.isArray(m.prizeDistribution)) {
             setPrizeDist(m.prizeDistribution);
+          }
+          if (Array.isArray(m.rules)) {
+            setRules(m.rules.map((r: any) => typeof r === 'string' ? r : r.ruleText));
           }
         } else {
           setError(json.error?.message || 'Match not found.');
@@ -95,6 +110,20 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
     setPrizeDist(updated);
   };
 
+  const handleAddRule = () => {
+    setRules([...rules, '']);
+  };
+
+  const handleRemoveRule = (index: number) => {
+    setRules(rules.filter((_, idx) => idx !== index));
+  };
+
+  const handleRuleChange = (index: number, text: string) => {
+    const updated = [...rules];
+    updated[index] = text;
+    setRules(updated);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accessToken) return;
@@ -103,10 +132,13 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
     setError(null);
     setSuccess(null);
 
-    const matchDateTime = matchDate ? new Date(`${matchDate}T19:30:00`).toISOString() : undefined;
+    const matchDateTime = matchDate
+      ? parseIstScheduleToDate(matchDate, matchTime).toISOString()
+      : undefined;
 
     const payload = {
       title,
+      category,
       bannerImage,
       gameMode,
       teamType,
@@ -121,6 +153,7 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
       roomId: roomId.trim() ? roomId.trim() : null,
       roomPassword: roomPassword.trim() ? roomPassword.trim() : null,
       prizeDistribution: prizeDist,
+      rules: rules.filter((r) => r.trim().length > 0).map((ruleText, idx) => ({ ruleText, displayOrder: idx + 1 })),
     };
 
     try {
@@ -215,6 +248,30 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
+              <label className="text-[11px] font-mono text-purple-bright uppercase tracking-wider block mb-1 font-bold">
+                Tournament Category *
+              </label>
+              <select
+                disabled={isLocked}
+                value={category}
+                onChange={(e) => {
+                  const nextCat = e.target.value as TournamentCategory;
+                  const defaults = getCategoryDefaults(nextCat);
+                  setCategory(nextCat);
+                  setTeamType(defaults.teamType);
+                  setGameMode(defaults.gameMode);
+                }}
+                className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-purple-bright font-display font-bold focus:border-purple-brand outline-none transition-colors disabled:opacity-50"
+              >
+                {ASSIGNABLE_TOURNAMENT_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name} ({cat.badge})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
               <label className="text-[11px] font-mono text-void-400 uppercase tracking-wider block mb-1">
                 Fixture Title *
               </label>
@@ -228,17 +285,14 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
               />
             </div>
 
-            <div>
+            <div className="md:col-span-2">
               <label className="text-[11px] font-mono text-void-400 uppercase tracking-wider block mb-1">
                 Banner Asset URL *
               </label>
-              <input
-                type="text"
-                required
-                disabled={isLocked}
+              <BannerPicker
                 value={bannerImage}
-                onChange={(e) => setBannerImage(e.target.value)}
-                className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-sans focus:border-purple-brand outline-none transition-colors disabled:opacity-50"
+                onChange={setBannerImage}
+                disabled={isLocked}
               />
             </div>
 
@@ -346,7 +400,6 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
                 disabled={isLocked}
                 value={roomId}
                 onChange={(e) => setRoomId(e.target.value)}
-                placeholder="e.g. 9841284"
                 className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-mono focus:border-purple-brand outline-none transition-colors disabled:opacity-50"
               />
             </div>
@@ -360,7 +413,6 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
                 disabled={isLocked}
                 value={roomPassword}
                 onChange={(e) => setRoomPassword(e.target.value)}
-                placeholder="e.g. VXA#88"
                 className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-mono focus:border-purple-brand outline-none transition-colors disabled:opacity-50"
               />
             </div>
@@ -415,7 +467,6 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
                 disabled={isLocked}
                 value={perKillPrize}
                 onChange={(e) => setPerKillPrize(e.target.value === '' ? '' : Number(e.target.value))}
-                placeholder="Optional"
                 className="w-full bg-void-950 border border-void-700 rounded-xl px-4 py-2.5 text-sm text-void-100 font-mono focus:border-purple-brand outline-none transition-colors disabled:opacity-50"
               />
             </div>
@@ -449,7 +500,6 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
                       value={tier.rank}
                       onChange={(e) => handlePrizeChange(idx, 'rank', Number(e.target.value))}
                       className="w-full bg-void-950 border border-void-700 rounded-lg px-3 py-1.5 text-xs text-void-100 font-mono"
-                      placeholder="Rank"
                     />
                   </div>
                   <div className="flex-1">
@@ -460,7 +510,6 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
                       value={tier.prize}
                       onChange={(e) => handlePrizeChange(idx, 'prize', Number(e.target.value))}
                       className="w-full bg-void-950 border border-void-700 rounded-lg px-3 py-1.5 text-xs text-void-100 font-mono"
-                      placeholder="Prize Amount (₹)"
                     />
                   </div>
                   {!isLocked && (
@@ -475,6 +524,49 @@ export default function EditMatchClient({ params }: { params: { id: string } }) 
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Dynamic Match Rules */}
+        <div className="bg-void-900 border border-void-700 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-void-800 pb-3">
+            <h2 className="text-sm font-display font-bold uppercase text-void-200 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-purple-brand" />
+              Match Specific Rules & Regulations
+            </h2>
+            {!isLocked && (
+              <button
+                type="button"
+                onClick={handleAddRule}
+                className="text-xs font-display font-bold text-purple-bright hover:underline"
+              >
+                + Add Rule
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            {rules.map((ruleText, idx) => (
+              <div key={idx} className="flex items-center gap-3">
+                <span className="text-xs font-mono text-void-400 w-6">{idx + 1}.</span>
+                <input
+                  type="text"
+                  disabled={isLocked}
+                  value={ruleText}
+                  onChange={(e) => handleRuleChange(idx, e.target.value)}
+                  className="flex-1 bg-void-950 border border-void-700 rounded-xl px-4 py-2 text-xs text-void-100 font-sans focus:border-purple-brand outline-none transition-colors disabled:opacity-50"
+                />
+                {!isLocked && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveRule(idx)}
+                    className="text-void-400 hover:text-status-error text-xs"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         </div>
 
