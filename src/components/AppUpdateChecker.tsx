@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 
 interface RemoteAppVersion {
   versionCode: number;
+  latestVersionCode?: number;
   versionName: string;
   minRequiredVersionCode: number;
   forceUpdate: boolean;
@@ -18,12 +19,9 @@ interface RemoteAppVersion {
   updatedAt?: string;
 }
 
-const FALLBACK_VERSION_CODE = Number(process.env.NEXT_PUBLIC_APP_VERSION_CODE || '1');
-const FALLBACK_VERSION_NAME = process.env.NEXT_PUBLIC_APP_VERSION_NAME || '1.0.0';
-
 export function AppUpdateChecker() {
   const [updateInfo, setUpdateInfo] = useState<RemoteAppVersion | null>(null);
-  const [localVersionName, setLocalVersionName] = useState<string>(FALLBACK_VERSION_NAME);
+  const [localVersionName, setLocalVersionName] = useState<string>('');
   const [isMandatory, setIsMandatory] = useState<boolean>(false);
   const [dismissedVersion, setDismissedVersion] = useState<number | null>(null);
 
@@ -33,35 +31,36 @@ export function AppUpdateChecker() {
         return;
       }
 
-      let localCode = FALLBACK_VERSION_CODE;
-      let localName = FALLBACK_VERSION_NAME;
+      const info = await CapacitorApp.getInfo();
+      const localCode = Number(info.build);
+      const localName = info.version;
 
-      try {
-        const info = await CapacitorApp.getInfo();
-        const parsedBuild = parseInt(String(info.build || ''), 10);
-        if (Number.isFinite(parsedBuild) && parsedBuild >= 1) {
-          localCode = parsedBuild;
-        }
-        if (info.version) {
-          localName = info.version;
-        }
-      } catch {
-        // Fallback to bundled constants if App.getInfo is unavailable
+      // Require valid native APK versionCode/versionName from AndroidManifest/build.gradle
+      if (!Number.isFinite(localCode) || localCode < 1 || !localName) {
+        return;
       }
 
       setLocalVersionName(localName);
 
-      const res = await fetch(getApiUrl('/api/v1/app/version'), {
+      const versionUrl = getApiUrl('/api/v1/app/version');
+      const sep = versionUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${versionUrl}${sep}_t=${Date.now()}`, {
         method: 'GET',
         cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+        },
       });
       if (!res.ok) return;
 
       const remote: RemoteAppVersion = await res.json();
+      const remoteVersionCode = Number(remote?.latestVersionCode ?? remote?.versionCode);
+
       if (
         remote &&
-        typeof remote.versionCode === 'number' &&
-        remote.versionCode > localCode &&
+        Number.isFinite(remoteVersionCode) &&
+        localCode < remoteVersionCode &&
         typeof remote.apkDownloadUrl === 'string' &&
         remote.apkDownloadUrl.startsWith('https://')
       ) {
@@ -70,10 +69,12 @@ export function AppUpdateChecker() {
           localCode < Number(remote.minRequiredVersionCode || 1);
 
         setIsMandatory(mandatory);
-        setUpdateInfo(remote);
+        setUpdateInfo({ ...remote, versionCode: remoteVersionCode });
+      } else {
+        setUpdateInfo(null);
       }
     } catch {
-      // Fail silently on network errors so app startup is never blocked
+      // Fail silently on network/native errors so app startup is never blocked
     }
   }, []);
 
