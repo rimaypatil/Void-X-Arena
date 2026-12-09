@@ -4,8 +4,13 @@
 	"webDir": "out",
 	"server": {
 		"androidScheme": "https",
-		"cleartext": false,
+		"cleartext": true,
 		"allowNavigation": [
+			"127.0.0.1:8085",
+			"127.0.0.1:8000",
+			"127.0.0.1",
+			"localhost",
+			"void-x-arena.vercel.app",
 			"voidxarena.gg",
 			"*.voidxarena.gg",
 			"api.tranzupi.com",

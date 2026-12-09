@@ -19,86 +19,12 @@ export interface BannerItem {
   isActive?: boolean;
 }
 
-const TELEGRAM_BANNER: BannerItem = {
-  id: 'telegram-community',
-  title: 'JOIN OUR OFFICIAL TELEGRAM CHANNEL',
-  subtitle: 'Get instant custom room alerts, giveaway notifications, and connect with 10k+ contenders.',
-  badge: 'JOIN COMMUNITY',
-  ctaText: 'Join Telegram',
-  imageUrl: '/assets/images/banners/telegram-community.jpg',
-  linkUrl:
-    process.env.NEXT_PUBLIC_TELEGRAM_LINK ||
-    process.env.NEXT_PUBLIC_TELEGRAM_URL ||
-    'https://t.me/voidxarena',
-  displayOrder: 2,
-  isActive: true,
-};
-
-const DEFAULT_BANNERS: BannerItem[] = [
-  {
-    id: 'default-1',
-    title: 'Free Fire Daily Cups',
-    subtitle: 'Automated custom rooms, instant slot locking, and verified payouts.',
-    badge: 'SEASON 1 REGISTRATION',
-    ctaText: 'Enter Arena',
-    imageUrl: '/assets/images/freefire/esports.jpg',
-    linkUrl: '/arena',
-    displayOrder: 1,
-    isActive: true,
-  },
-  TELEGRAM_BANNER,
-  {
-    id: 'default-2',
-    title: 'Weekend Clash Squad 4v4 Tournament',
-    subtitle: 'Fast-paced elimination rounds with instant prize pool distribution.',
-    badge: 'HIGH STAKES LOBBY',
-    ctaText: 'View Matches',
-    imageUrl: '/assets/images/freefire/clash-squad.jpg',
-    linkUrl: '/arena',
-    displayOrder: 3,
-    isActive: true,
-  },
-  {
-    id: 'default-3',
-    title: 'Battle Royale Bermuda Showdown',
-    subtitle: '50-contender survival arena. Secure high placement & per-kill rewards.',
-    badge: 'SOLO & SQUAD',
-    ctaText: 'Join Tournament',
-    imageUrl: '/assets/images/freefire/battle-royale.jpg',
-    linkUrl: '/arena',
-    displayOrder: 4,
-    isActive: true,
-  },
-  {
-    id: 'default-4',
-    title: 'Verified Automated Wallet Payouts',
-    subtitle: 'Transparent skill rewards deposited directly to your wallet balance after match settlement.',
-    badge: 'VERIFIED LEDGER',
-    ctaText: 'Check Wallet',
-    imageUrl: '/assets/images/arena/hero-arena-banner.jpg',
-    linkUrl: '/arena/wallet',
-    displayOrder: 5,
-    isActive: true,
-  },
-  {
-    id: 'default-5',
-    title: 'Live Tournament Results & Leaderboards',
-    subtitle: 'Real-time match scoring, kill logs, and official standings.',
-    badge: 'LEADERBOARD LIVE',
-    ctaText: 'View Standings',
-    imageUrl: '/assets/images/gaming-retro-bg.jpg',
-    linkUrl: '/arena/results',
-    displayOrder: 6,
-    isActive: true,
-  },
-];
-
 const AUTO_SLIDE_INTERVAL = 6000; // 6 seconds per banner
 
 export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ initialBanners }) => {
   const router = useRouter();
   const [banners, setBanners] = useState<BannerItem[]>(
-    initialBanners && initialBanners.length > 0 ? initialBanners : DEFAULT_BANNERS
+    initialBanners && initialBanners.length > 0 ? initialBanners : []
   );
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -112,35 +38,48 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
   const wasDraggingRef = useRef<boolean>(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Fetch active banners from public API
+  // Fetch active banners from public API with strict no-cache semantics
   const fetchBanners = useCallback(async () => {
     try {
-      const res = await fetch(getApiUrl('/api/v1/banners'));
+      const separator = getApiUrl('/api/v1/banners').includes('?') ? '&' : '?';
+      const res = await fetch(`${getApiUrl('/api/v1/banners')}${separator}_t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+        },
+      });
       if (res.ok) {
         const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.success && Array.isArray(json.data)) {
           const activeOnly = json.data.filter((b: BannerItem) => b.isActive !== false);
-          if (activeOnly.length > 0) {
-            const hasTelegram = activeOnly.some(
-              (b: BannerItem) => b.id === 'telegram-community' || (b.linkUrl || '').includes('t.me')
-            );
-            if (hasTelegram) {
-              setBanners(activeOnly);
-            } else {
-              const merged = [...activeOnly];
-              merged.splice(Math.min(1, merged.length), 0, TELEGRAM_BANNER);
-              setBanners(merged);
-            }
-          }
+          setBanners(activeOnly);
+          setCurrentIndex((prev) => (activeOnly.length === 0 ? 0 : Math.min(prev, activeOnly.length - 1)));
         }
       }
     } catch {
-      // Retain fallback banners safely on failure
+      // Retain current banners on transient network error
     }
   }, []);
 
   useEffect(() => {
     fetchBanners();
+
+    const handleFocus = () => {
+      fetchBanners();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchBanners();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [fetchBanners]);
 
   // Listen to prefers-reduced-motion preference
@@ -322,6 +261,10 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
     }
   };
 
+  if (banners.length === 0) {
+    return null;
+  }
+
   return (
     <div
       role="region"
@@ -348,7 +291,11 @@ export const HeroCarousel: React.FC<{ initialBanners?: BannerItem[] }> = ({ init
         >
           {banners.map((b, index) => {
             const imgPath = b.imageUrl || '/assets/images/freefire/esports.jpg';
-            return (
+            if (banners.length === 0) {
+    return null;
+  }
+
+  return (
               <div
                 key={b.id}
                 aria-hidden={index !== currentIndex}
