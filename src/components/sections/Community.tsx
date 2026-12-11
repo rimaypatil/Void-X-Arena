@@ -3,24 +3,36 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ExternalLink, Trophy, Users } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { siteConfig } from '@/config/site';
+import { SITE_CONFIG } from '@/config/site';
 import { Button } from '@/components/ui/Button';
-import { PlayerPayout } from '@/types/tournament';
-import rawPlayersData from '@/data/players.json';
 
-const allPlayers = rawPlayersData as PlayerPayout[];
-const MAX_HISTORY = 500;
+interface ChampionEntry {
+  id: number;
+  name: string;
+  event: string;
+  metric: string;
+  withdrawal: number;
+}
+
+const CHAMPIONS_POOL: ChampionEntry[] = [
+  { id: 1, name: '꧁༺₦Ї₦ℑ₳༻꧂', event: 'BR Per-Kill Bounty #14', metric: '16 Kills', withdrawal: 400 },
+  { id: 2, name: 'Sᴋ᭄Sᴀʙɪʀᴮᴼˢˢ', event: 'Clash Squad 4v4 Elite #09', metric: '19 Kills', withdrawal: 600 },
+  { id: 3, name: '『sʜʀᴋ』•ᴮᴬᴰʙᴏʏツ', event: 'Bermuda Solo Showdown #22', metric: '14 Kills', withdrawal: 350 },
+  { id: 4, name: '亗 Ꭲ ɪ ᴛ ᴀ ɴ 亗', event: 'No Auto Aim Precision Cup', metric: '12 Kills', withdrawal: 500 },
+  { id: 5, name: 'ƊᴏㅤσʀㅤƊɪᴇㅤ⓿❸', event: 'Lone Wolf 1v1 Quick Duel', metric: '7 Rounds', withdrawal: 150 },
+  { id: 6, name: 'ᎧᎮܔᏞᴇԍᴇɴᴅ☯࿐', event: 'Clock Tower 2v2 Clash', metric: '15 Kills', withdrawal: 450 },
+  { id: 7, name: '×͜×ㅤ𝙰𝙻𝙾𝙽𝙴ㅤ𝙱𝙾𝚈', event: 'BR Solo Survival #31', metric: '11 Kills', withdrawal: 300 },
+  { id: 8, name: 'ᴬᴷ°᭄ʜᴇʀᴏ࿐', event: 'CS 1v1 Headshot Arena', metric: '7 Rounds', withdrawal: 250 },
+];
+
 const VISIBLE_CARDS_COUNT = 4;
 
 export const Community: React.FC = () => {
-  // Always maintain exactly 4 visible cards, initialized with the first 4 champions
-  const [cards, setCards] = useState<PlayerPayout[]>(() => allPlayers.slice(0, VISIBLE_CARDS_COUNT));
-
-  // Rolling FIFO history of the last 500 displayed IDs (including initial 4)
-  const historyRef = useRef<{ queue: number[]; set: Set<number> }>({
-    queue: allPlayers.slice(0, VISIBLE_CARDS_COUNT).map(p => p.id),
-    set: new Set(allPlayers.slice(0, VISIBLE_CARDS_COUNT).map(p => p.id)),
-  });
+  // Always maintain 4 visible cards, rotating smoothly through CHAMPIONS_POOL
+  const [cards, setCards] = useState<ChampionEntry[]>(() =>
+    CHAMPIONS_POOL.slice(0, VISIBLE_CARDS_COUNT)
+  );
+  const nextIndexRef = useRef<number>(VISIBLE_CARDS_COUNT);
 
   useEffect(() => {
     let isMounted = true;
@@ -33,37 +45,10 @@ export const Community: React.FC = () => {
       timerId = setTimeout(() => {
         if (!isMounted) return;
 
-        const { queue, set } = historyRef.current;
+        const candidate = CHAMPIONS_POOL[nextIndexRef.current % CHAMPIONS_POOL.length];
+        nextIndexRef.current = (nextIndexRef.current + 1) % CHAMPIONS_POOL.length;
 
-        // Select a candidate that has not appeared in the last 500 entries
-        let candidate: PlayerPayout | null = null;
-        for (let attempt = 0; attempt < 200; attempt++) {
-          const randIdx = Math.floor(Math.random() * allPlayers.length);
-          const p = allPlayers[randIdx];
-          if (!set.has(p.id)) {
-            candidate = p;
-            break;
-          }
-        }
-
-        if (!candidate) {
-          candidate = allPlayers.find(p => !set.has(p.id)) || allPlayers[0];
-        }
-
-        // Maintain 500-entry rolling window
-        queue.push(candidate.id);
-        set.add(candidate.id);
-
-        if (queue.length > MAX_HISTORY) {
-          const oldestId = queue.shift();
-          if (oldestId !== undefined) {
-            set.delete(oldestId);
-          }
-        }
-
-        // Advance feed: FIFO queue of 4 cards
-        setCards(prev => [...prev.slice(1), candidate!]);
-
+        setCards((prev) => [...prev.slice(1), candidate]);
         scheduleNext();
       }, delay);
     };
@@ -82,7 +67,7 @@ export const Community: React.FC = () => {
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-center">
           
-          {/* LEFT: Discord & WhatsApp Squad Community */}
+          {/* LEFT: Official Telegram Community */}
           <div className="lg:col-span-6 bg-gradient-to-br from-void-850 to-void-800 border border-void-600 rounded-xl p-3.5 sm:p-6 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 bg-purple-brand/10 rounded-full blur-2xl pointer-events-none" />
             
@@ -93,35 +78,26 @@ export const Community: React.FC = () => {
               </span>
             </div>
 
-            <h3 className="font-display font-black text-lg sm:text-2xl md:text-3xl uppercase tracking-tight text-void-100">
-              Join 15,000+ Contenders On Discord & WhatsApp
+            <h3 className="font-display font-black text-base sm:text-xl lg:text-2xl uppercase tracking-tight text-void-100">
+              Join Official Void X Arena Telegram
             </h3>
 
             <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-sm text-void-300 leading-relaxed">
-              Find squad teammates, get instant tournament alerts, participate in community giveaways, and contact referees.
+              Get instant Free Fire custom room alerts, live tournament schedules, winner announcements, and direct support updates on Telegram.
             </p>
 
             <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
               <Button
                 asAnchor
-                href={siteConfig.socialLinks.discord}
+                href={SITE_CONFIG.telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 variant="primary"
                 size="md"
                 icon={<ExternalLink className="w-4 h-4" />}
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto font-black shadow-purple-sm"
               >
-                Join Discord
-              </Button>
-
-              <Button
-                asAnchor
-                href={siteConfig.socialLinks.whatsapp}
-                variant="secondary"
-                size="md"
-                icon={<ExternalLink className="w-4 h-4 text-status-success" />}
-                className="w-full sm:w-auto"
-              >
-                WhatsApp Alerts
+                Join Official Telegram
               </Button>
             </div>
           </div>
@@ -160,12 +136,12 @@ export const Community: React.FC = () => {
                     }}
                     className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg bg-void-800 border border-void-700/60 text-xs hover:border-purple-brand/30 transition-colors"
                   >
-                    <div className="truncate mr-2">
+                    <div className="min-w-0 max-w-[180px] sm:max-w-[260px] mr-2">
                       <p className="font-display font-black text-void-100 text-xs sm:text-sm truncate">
                         {champ.name}
                       </p>
                       <span className="text-void-300 text-[10px] sm:text-[11px] truncate block">
-                        {champ.event} • <strong className="text-void-100">{champ.kills} Kills</strong>
+                        {champ.event} • <strong className="text-void-100">{champ.metric}</strong>
                       </span>
                     </div>
                     <div className="text-right shrink-0">

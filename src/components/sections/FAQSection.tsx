@@ -32,7 +32,7 @@ export const FAQSection: React.FC = () => {
               Help Center & Rules
             </span>
           </div>
-          <h2 className="font-display font-black text-xl sm:text-3xl md:text-4xl lg:text-5xl uppercase tracking-tight text-void-100">
+          <h2 className="font-display font-black text-lg sm:text-2xl lg:text-3xl uppercase tracking-tight text-void-100">
             Frequently Asked Questions
           </h2>
           <p className="text-xs sm:text-sm text-void-300 mt-1.5 sm:mt-2">

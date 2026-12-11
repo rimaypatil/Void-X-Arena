@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,6 +14,7 @@ import {
   Receipt,
   Users,
   HelpCircle,
+  Mail,
   ShieldAlert,
   Settings,
   ArrowUpRight,
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { label: 'Match Collections', href: '/admin/finance/matches', icon: Receipt },
   { label: 'Contenders & Wallets', href: '/admin/users', icon: Users },
   { label: 'Support & Tickets', href: '/admin/support', icon: HelpCircle },
+  { label: 'Messages', href: '/admin/messages', icon: Mail },
   { label: 'Audit Logs', href: '/admin/audit', icon: ShieldAlert },
   { label: 'Settings & Banners', href: '/admin/settings', icon: Settings },
 ];
@@ -43,7 +45,27 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
   onClose,
 }) => {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, accessToken, logout } = useAuth();
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    let cancelled = false;
+    fetch('/api/v1/admin/contact-messages', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!cancelled && json.success && typeof json.data?.unreadCount === 'number') {
+          setUnreadMessagesCount(json.data.unreadCount);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, pathname]);
 
   return (
     <>
@@ -116,7 +138,12 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-void-400'}`} />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === '/admin/messages' && unreadMessagesCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-mono font-black leading-none">
+                    {unreadMessagesCount}
+                  </span>
+                )}
               </Link>
             );
           })}

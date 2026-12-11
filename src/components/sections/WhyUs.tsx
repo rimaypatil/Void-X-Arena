@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Zap, BarChart3, Headphones, Award, Smartphone } from 'lucide-react';
+import { ShieldCheck, Zap, BarChart3, Headphones, Award, Smartphone, CheckCircle2, XCircle } from 'lucide-react';
 
 export const WhyUs: React.FC = () => {
   const features = [
     {
       title: 'Automated Room Credentials',
-      description: 'Zero waiting for manual Discord DMs. Room IDs and passwords push directly to your app 15 minutes prior to match drop.',
+      description: 'Zero waiting for manual DMs. Room IDs and passwords push directly to your app 15 minutes prior to match drop.',
       icon: <Zap className="w-5 h-5 text-purple-bright" />,
     },
     {
@@ -50,7 +50,7 @@ export const WhyUs: React.FC = () => {
               Competitive Advantage
             </span>
           </div>
-          <h2 className="font-display font-black text-xl sm:text-3xl md:text-4xl lg:text-5xl uppercase tracking-tight text-void-100">
+          <h2 className="font-display font-black text-lg sm:text-2xl lg:text-3xl uppercase tracking-tight text-void-100">
             Engineered For Serious Players
           </h2>
           <p className="text-xs sm:text-sm text-void-300 mt-1.5 sm:mt-2">
@@ -70,7 +70,7 @@ export const WhyUs: React.FC = () => {
               <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-void-850 border border-void-700 flex items-center justify-center mb-3 sm:mb-4 shrink-0">
                 {feature.icon}
               </div>
-              <h3 className="font-display font-black text-sm sm:text-base md:text-lg text-void-100 uppercase tracking-wide mb-1.5">
+              <h3 className="font-bold text-sm sm:text-base text-void-100 tracking-tight mb-1.5">
                 {feature.title}
               </h3>
               <p className="text-[11px] sm:text-xs text-void-300 leading-relaxed">
@@ -78,6 +78,49 @@ export const WhyUs: React.FC = () => {
               </p>
             </motion.div>
           ))}
+        </div>
+
+        {/* Void X Arena vs Generic Apps Comparison Matrix */}
+        <div className="mt-6 sm:mt-10 max-w-4xl mx-auto rounded-2xl border border-purple-500/20 bg-[#0d0a16]/90 overflow-hidden shadow-purple-sm">
+          {/* Header Row */}
+          <div className="grid grid-cols-12 items-center border-b border-white/10 bg-white/[0.02]">
+            <div className="col-span-6 py-3 px-3 sm:px-5 text-[10px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              Platform Feature
+            </div>
+            <div className="col-span-3 py-3 px-1.5 sm:px-4 text-center bg-purple-500/[0.06]">
+              <span className="inline-block text-[11px] sm:text-xs font-extrabold tracking-wide text-purple-400 uppercase drop-shadow-[0_0_8px_rgba(168,85,247,0.45)]">
+                VOID X
+              </span>
+            </div>
+            <div className="col-span-3 py-3 px-1.5 sm:px-4 text-center text-[10px] sm:text-xs font-semibold tracking-wider text-zinc-500 uppercase">
+              OTHERS
+            </div>
+          </div>
+
+          {/* 5 Comparison Rows */}
+          <div className="divide-y divide-white/5">
+            {[
+              { feature: 'UPI Wallet Deposits', voidX: 'Instant', others: 'Manual' },
+              { feature: 'No-Emulator & Anti-Cheat', voidX: 'Enforced', others: 'Unchecked' },
+              { feature: 'Room ID & Pass Delivery', voidX: 'Auto-Sync', others: 'Delayed' },
+              { feature: 'Player Support', voidX: 'Telegram', others: 'Slow' },
+              { feature: 'Match Cancellation Refund', voidX: '100% Auto', others: 'No Refund' },
+            ].map((row) => (
+              <div key={row.feature} className="grid grid-cols-12 items-center">
+                <div className="col-span-6 py-2.5 px-3 sm:py-3.5 sm:px-5 text-xs sm:text-sm font-medium text-zinc-200 tracking-tight">
+                  {row.feature}
+                </div>
+                <div className="col-span-3 py-2.5 px-1.5 sm:py-3.5 sm:px-4 bg-purple-500/[0.06] flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-emerald-400 whitespace-nowrap">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                  <span>{row.voidX}</span>
+                </div>
+                <div className="col-span-3 py-2.5 px-1.5 sm:py-3.5 sm:px-4 flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-medium text-rose-400/90 whitespace-nowrap">
+                  <XCircle className="w-3.5 h-3.5 shrink-0 text-rose-400/90" />
+                  <span>{row.others}</span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
       </div>

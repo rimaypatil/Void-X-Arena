@@ -1,5 +1,6 @@
 import React from 'react';
-import { siteConfig } from '@/config/site';
+import Link from 'next/link';
+import { SITE_CONFIG } from '@/config/site';
 import { ShieldCheck, Flame, ExternalLink } from 'lucide-react';
 
 export const Footer: React.FC = () => {
@@ -42,29 +43,29 @@ export const Footer: React.FC = () => {
             <h4 className="text-[11px] font-display font-bold uppercase tracking-wider text-void-100 mb-1">
               Navigation
             </h4>
-            <ul className="flex flex-col gap-1.5 text-xs">
+            <ul className="flex flex-col gap-1 text-[11px] sm:text-xs">
               <li>
-                <a href="#hero" className="hover:text-purple-highlight transition-colors">
+                <a href="/#hero" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   Home
                 </a>
               </li>
               <li>
-                <a href="#free-fire" className="hover:text-purple-highlight transition-colors">
+                <a href="/#free-fire" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   Free Fire
                 </a>
               </li>
               <li>
-                <a href="#game-modes" className="hover:text-purple-highlight transition-colors">
+                <a href="/#game-modes" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   Game Modes
                 </a>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-purple-highlight transition-colors">
+                <a href="/#how-it-works" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   How It Works
                 </a>
               </li>
               <li>
-                <a href="#why-us" className="hover:text-purple-highlight transition-colors">
+                <a href="/#why-us" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   Why Void X
                 </a>
               </li>
@@ -79,79 +80,71 @@ export const Footer: React.FC = () => {
             <ul className="flex flex-col gap-1.5 text-xs">
               <li>
                 <a
-                  href={siteConfig.socialLinks.discord}
+                  href={SITE_CONFIG.telegramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-purple-highlight transition-colors inline-flex items-center gap-1"
+                  className="hover:text-purple-highlight transition-colors inline-flex items-center gap-1 py-1"
+                >
+                  Telegram <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={SITE_CONFIG.discordUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-purple-highlight transition-colors inline-flex items-center gap-1 py-1"
                 >
                   Discord <ExternalLink className="w-2.5 h-2.5 opacity-60" />
                 </a>
               </li>
               <li>
-                <a
-                  href={siteConfig.socialLinks.whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-purple-highlight transition-colors inline-flex items-center gap-1"
-                >
-                  WhatsApp <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href={siteConfig.socialLinks.youtube}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-purple-highlight transition-colors inline-flex items-center gap-1"
-                >
-                  YouTube <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                </a>
-              </li>
-              <li>
-                <a href="#contact" className="hover:text-purple-highlight transition-colors">
+                <a href="/#contact" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   Referee Desk
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Legal / Rules */}
+          {/* Legal / Compliance */}
           <div className="flex flex-col gap-2">
-            <h4 className="text-[11px] font-display font-bold uppercase tracking-wider text-void-100 mb-1">
-              Rules & Trust
+            <h4 className="text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider text-void-100 mb-1">
+              Legal &amp; Compliance
             </h4>
-            <ul className="flex flex-col gap-1.5 text-xs">
+            <ul className="flex flex-col gap-1 text-[11px] sm:text-xs">
               <li>
-                <a href="#faq" className="hover:text-purple-highlight transition-colors">
-                  Match Rules
-                </a>
+                <Link href="/terms" className="py-1 inline-block hover:text-purple-highlight transition-colors">
+                  Terms &amp; Conditions
+                </Link>
               </li>
               <li>
-                <a href="#faq" className="hover:text-purple-highlight transition-colors">
-                  Fair Play Policy
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="hover:text-purple-highlight transition-colors">
-                  Dispute Protocol
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="hover:text-purple-highlight transition-colors">
+                <Link href="/privacy" className="py-1 inline-block hover:text-purple-highlight transition-colors">
                   Privacy Policy
-                </a>
+                </Link>
+              </li>
+              <li>
+                <Link href="/refund-policy" className="py-1 inline-block hover:text-purple-highlight transition-colors">
+                  Refund &amp; Cancellation Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/fair-play" className="py-1 inline-block hover:text-purple-highlight transition-colors">
+                  Fair Play Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="py-1 inline-block hover:text-purple-highlight transition-colors">
+                  Contact Us
+                </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Bar & Disclaimer */}
-        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] text-void-300">
-          <p>
-            © {new Date().getFullYear()} VOID X ARENA. All rights reserved.
-          </p>
-          <p className="text-center md:text-right max-w-xl text-[10px] text-void-400 leading-relaxed">
-            Disclaimer: Void X Arena is an independent esports community tournament platform and is not affiliated with, endorsed by, or sponsored by Garena or Free Fire.
+        {/* Bottom Bar */}
+        <div className="pt-5 sm:pt-6 flex items-center justify-center text-[11px] sm:text-xs text-void-300">
+          <p className="text-center font-medium text-void-300">
+            © 2026 Void X Arena. All rights reserved.
           </p>
         </div>
       </div>

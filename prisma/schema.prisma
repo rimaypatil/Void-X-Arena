@@ -539,3 +539,15 @@ model SupportTicket {
   @@index([status, createdAt])
   @@index([category])
 }
+
+model ContactMessage {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  email     String
+  message   String
+  status    String   @default("unread")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}

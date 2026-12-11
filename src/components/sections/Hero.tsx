@@ -53,7 +53,7 @@ export const Hero: React.FC = () => {
         </div>
 
         {/* Main Headline */}
-        <h1 className="font-display font-black text-[28px] sm:text-4xl md:text-5xl lg:text-6xl uppercase tracking-tight text-void-100 leading-[1.06] sm:leading-[1.05] max-w-3xl">
+        <h1 className="font-display font-black text-2xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-void-100 leading-tight max-w-3xl">
           Enter The Arena.{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-brand via-purple-bright to-purple-highlight">
             Compete. Dominate.

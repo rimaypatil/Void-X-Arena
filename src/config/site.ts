@@ -1,4 +1,11 @@
-export const TELEGRAM_URL = process.env.NEXT_PUBLIC_TELEGRAM_URL || 'https://t.me/YOUR_TELEGRAM_CHANNEL';
+export const SITE_CONFIG = {
+  name: 'Void X Arena',
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'Void.arenax@gmail.com', // <-- Replace with your real support email
+  telegramUrl: process.env.NEXT_PUBLIC_TELEGRAM_URL || 't.me/Voidxarena', // <-- Replace with your real Telegram link
+  discordUrl: process.env.NEXT_PUBLIC_DISCORD_URL || 'https://discord.com/invite/5W4r9ZTSm', // <-- Replace with your real Discord invite link
+} as const;
+
+export const TELEGRAM_URL = SITE_CONFIG.telegramUrl;
 
 export const siteConfig = {
   name: 'VOID X ARENA',
@@ -13,7 +20,7 @@ export const siteConfig = {
     { label: 'Game Modes', href: '#game-modes' },
     { label: 'How It Works', href: '#how-it-works' },
     { label: 'Why Void X', href: '#why-us' },
-    { label: 'Get App', href: '#app-download' },
+    { label: 'Get App', href: '#get-app' },
     { label: 'FAQ', href: '#faq' },
     { label: 'Contact', href: '#contact' },
   ],
@@ -23,14 +30,11 @@ export const siteConfig = {
     webArena: '#free-fire',
   },
   socialLinks: {
-    discord: 'https://discord.gg/voidxarena',
-    telegram: TELEGRAM_URL,
-    whatsapp: 'https://whatsapp.com/channel/voidxarena',
-    youtube: 'https://youtube.com/@voidxarena',
-    instagram: 'https://instagram.com/voidxarena',
+    telegram: SITE_CONFIG.telegramUrl,
+    discord: SITE_CONFIG.discordUrl,
   },
   support: {
-    email: 'support@voidxarena.gg',
+    email: SITE_CONFIG.supportEmail,
     responseTime: '< 15 mins during active matches',
   },
   stats: {

@@ -81,7 +81,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable} dark scroll-smooth`}>
-      <body className="bg-void-900 text-void-100 font-sans antialiased min-h-screen selection:bg-purple-brand selection:text-white">
+      <body className="bg-void-900 text-void-100 font-sans text-[14px] sm:text-base antialiased min-h-screen overflow-x-hidden selection:bg-purple-brand selection:text-white">
         <CustomCursor />
         <AuthProvider>
           <MobileAppShell>{children}</MobileAppShell>

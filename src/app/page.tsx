@@ -6,9 +6,9 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Hero } from '@/components/sections/Hero';
 import { FreeFireArena } from '@/components/sections/FreeFireArena';
 import { GameModes } from '@/components/sections/GameModes';
+import { LiveTournamentsPreview } from '@/components/sections/LiveTournamentsPreview';
 import { HowItWorks } from '@/components/sections/HowItWorks';
 import { WhyUs } from '@/components/sections/WhyUs';
-import { StatsCounter } from '@/components/sections/StatsCounter';
 import { AppShowcase } from '@/components/sections/AppShowcase';
 import { Community } from '@/components/sections/Community';
 import { FAQSection } from '@/components/sections/FAQSection';
@@ -44,9 +44,9 @@ export default function HomePage() {
         <Hero />
         <FreeFireArena />
         <GameModes />
+        <LiveTournamentsPreview />
         <HowItWorks />
         <WhyUs />
-        <StatsCounter />
         <AppShowcase />
         <Community />
         <FAQSection />

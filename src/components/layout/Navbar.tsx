@@ -99,57 +99,21 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          {/* Right Action & Live Ticker */}
-          <div className="hidden sm:flex items-center gap-3">
-            {/* Live Matches Indicator */}
-            <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-md bg-void-800 border border-void-600/60 text-xs">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-status-success opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-status-success" />
-              </span>
-              <span className="text-void-300 font-sans text-xs">
-                <strong className="text-void-100 font-display">5,863</strong> in Queue
-              </span>
-            </div>
-
-            {/* Enter Arena App CTA */}
-            <Button
-              asAnchor
-              href="/arena"
-              variant="outline"
-              size="sm"
-              className="text-xs !px-3 shadow-purple-sm border-purple-brand/60 text-purple-bright hover:bg-purple-brand/20"
-            >
-              Enter Arena
-            </Button>
-
-            {/* Download App CTA */}
-            <Button
+          {/* Right Action & Mobile Menu Trigger */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
               type="button"
               onClick={() => setShowInstallModal(true)}
-              variant="primary"
-              size="sm"
-              icon={<Download className="w-3.5 h-3.5" />}
-              iconPosition="left"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider whitespace-nowrap rounded-lg bg-purple-brand hover:bg-purple-hover text-white shadow-purple-sm transition-colors"
             >
-              Get App
-            </Button>
-          </div>
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>GET APP</span>
+            </button>
 
-          {/* Mobile Menu Trigger & Mini App Button */}
-          <div className="flex sm:hidden items-center gap-1.5">
-            <Button
-              asAnchor
-              href="/arena"
-              variant="primary"
-              size="sm"
-              className="!min-h-[30px] !px-2.5 !py-0.5 !text-[11px] shadow-purple-sm"
-            >
-              Enter Arena
-            </Button>
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 text-void-200 hover:text-void-100 hover:bg-void-800 rounded-md transition-colors"
+              className="lg:hidden p-1.5 text-void-200 hover:text-void-100 hover:bg-void-800 rounded-md transition-colors"
               aria-label="Toggle mobile menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -182,14 +146,6 @@ export const Navbar: React.FC = () => {
               ))}
 
               <div className="pt-3 mt-1 border-t border-void-700/80 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between text-[11px] text-void-300 px-2">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-status-success inline-block" />
-                    Servers Live
-                  </span>
-                  <span className="text-void-100 font-display font-bold">5,863 Contenders</span>
-                </div>
-
                 <Button
                   type="button"
                   variant="primary"

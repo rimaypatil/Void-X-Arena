@@ -157,7 +157,7 @@ function ArenaWalletContent() {
               </div>
             </div>
 
-            <p className="text-3xl sm:text-4xl font-display font-black text-purple-highlight">
+            <p className="text-2xl sm:text-4xl font-display font-black text-purple-highlight break-words">
               ₹{balance.toFixed(2)}
             </p>
 

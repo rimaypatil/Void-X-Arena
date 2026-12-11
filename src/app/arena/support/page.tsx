@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getApiUrl } from '@/lib/api/config';
+import { SITE_CONFIG } from '@/config/site';
 import { Button } from '@/components/ui/Button';
 
 interface SupportTicket {
@@ -40,9 +41,8 @@ export default function SupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(true);
 
-  const whatsappUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL;
-  const discordUrl = process.env.NEXT_PUBLIC_DISCORD_URL;
-  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@voidxarena.gg';
+  const discordUrl = SITE_CONFIG.discordUrl;
+  const supportEmail = SITE_CONFIG.supportEmail;
 
   const fetchTickets = async () => {
     if (!accessToken) {
@@ -164,43 +164,13 @@ export default function SupportPage() {
           </Link>
         </div>
 
-        {/* Option 2: WhatsApp Support */}
-        <div className="p-4 rounded-2xl bg-void-850 border border-void-750 space-y-2 shadow-card-dark">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-emerald-400">
-              <MessageSquare className="w-4 h-4" />
-              <h4 className="font-display font-black text-xs uppercase tracking-wider text-void-100">
-                2. WHATSAPP SUPPORT
-              </h4>
-            </div>
-          </div>
-          <p className="text-xs text-void-300 font-sans">
-            Chat directly with our official support team on WhatsApp for real-time assistance.
-          </p>
-          {whatsappUrl ? (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-display font-bold uppercase text-emerald-400 hover:text-emerald-300 pt-1 transition-colors"
-            >
-              <span>Chat on WhatsApp</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          ) : (
-            <span className="text-xs text-void-400 italic block pt-1">
-              WhatsApp support is currently unconfigured.
-            </span>
-          )}
-        </div>
-
-        {/* Option 3: Discord Support */}
+        {/* Option 2: Discord Support */}
         <div className="p-4 rounded-2xl bg-void-850 border border-void-750 space-y-2 shadow-card-dark">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-indigo-400">
               <MessageSquare className="w-4 h-4" />
               <h4 className="font-display font-black text-xs uppercase tracking-wider text-void-100">
-                3. DISCORD SUPPORT
+                2. DISCORD SUPPORT
               </h4>
             </div>
           </div>
@@ -224,13 +194,13 @@ export default function SupportPage() {
           )}
         </div>
 
-        {/* Option 4: Email Support */}
+        {/* Option 3: Email Support */}
         <div className="p-4 rounded-2xl bg-void-850 border border-void-750 space-y-2 shadow-card-dark">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sky-400">
               <Mail className="w-4 h-4" />
               <h4 className="font-display font-black text-xs uppercase tracking-wider text-void-100">
-                4. EMAIL SUPPORT
+                3. EMAIL SUPPORT
               </h4>
             </div>
           </div>

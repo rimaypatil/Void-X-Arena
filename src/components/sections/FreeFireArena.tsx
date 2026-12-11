@@ -24,7 +24,7 @@ const arenaCards: ArenaCard[] = [
     title: 'BATTLE. SURVIVE. BOOYAH.',
     description: 'Drop into the battlefield, loot fast, outplay your opponents, and be the last player or squad standing.',
     ctaText: 'EXPLORE BATTLE ROYALE',
-    ctaHref: '#app-download',
+    ctaHref: '#get-app',
     imageSrc: '/assets/images/freefire/battle-royale.jpg',
     imageAlt: 'Free Fire Battle Royale squad gameplay',
   },
@@ -34,7 +34,7 @@ const arenaCards: ArenaCard[] = [
     title: 'SQUAD UP. FIGHT TO WIN.',
     description: 'Team up with your squad and take on fast-paced rounds where every elimination matters.',
     ctaText: 'EXPLORE CLASH SQUAD',
-    ctaHref: '#app-download',
+    ctaHref: '#get-app',
     imageSrc: '/assets/images/freefire/clash-squad.jpg',
     imageAlt: 'Free Fire Clash Squad gameplay',
   },
@@ -44,7 +44,7 @@ const arenaCards: ArenaCard[] = [
     title: 'PLAY LIKE A CHAMPION.',
     description: 'Step into competitive Free Fire and build your path from everyday matches to serious esports competition.',
     ctaText: 'ENTER THE ARENA',
-    ctaHref: '#app-download',
+    ctaHref: '#get-app',
     imageSrc: '/assets/images/freefire/esports.jpg',
     imageAlt: 'Free Fire esports competition',
   },
@@ -69,7 +69,7 @@ export const FreeFireArena: React.FC = () => {
             </span>
           </div>
 
-          <h2 className="font-display font-black text-xl sm:text-3xl md:text-4xl lg:text-5xl uppercase tracking-tight text-void-100">
+          <h2 className="font-display font-black text-lg sm:text-2xl lg:text-3xl uppercase tracking-tight text-void-100">
             Enter The Free Fire Arena
           </h2>
 
@@ -84,7 +84,7 @@ export const FreeFireArena: React.FC = () => {
           <div className="mt-4 sm:mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4">
             <Button
               asAnchor
-              href="#app-download"
+              href="#get-app"
               variant="primary"
               size="sm"
               icon={<Download className="w-4 h-4" />}
@@ -191,7 +191,7 @@ export const FreeFireArena: React.FC = () => {
 
           <Button
             asAnchor
-            href="#app-download"
+            href="#get-app"
             variant="primary"
             size="sm"
             className="shrink-0 w-full sm:w-auto !min-h-[34px] !text-xs"

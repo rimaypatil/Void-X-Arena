@@ -1,14 +1,72 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Download, Bell, Apple } from 'lucide-react';
+import { Download, Bell, Apple, Flame, Swords, Wallet, Trophy, User } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ApkInstallGuideModal } from '@/components/ApkInstallGuideModal';
+
+const MOCKUP_ARENAS = [
+  {
+    name: 'MY ARENAS',
+    tag: 'JOINED',
+    img: '/assets/images/categories/all-arenas.jpg',
+    tint: 'from-purple-900/45 via-transparent to-black/85',
+    featured: true,
+  },
+  {
+    name: 'BR - SOLO',
+    tag: 'SOLO',
+    img: '/assets/images/categories/br-solo.jpg',
+    tint: 'from-indigo-950/35 via-transparent to-black/85',
+  },
+  {
+    name: 'BR - PER KILL',
+    tag: 'BOUNTY',
+    img: '/assets/images/categories/br-perkill.jpg',
+    tint: 'from-rose-950/40 via-transparent to-black/85',
+  },
+  {
+    name: 'NO AUTO AIM',
+    tag: 'PRECISION',
+    img: '/assets/images/categories/no-auto-aim.jpg',
+    tint: 'from-violet-950/40 via-transparent to-black/85',
+  },
+  {
+    name: 'CS - 1V1',
+    tag: '1V1',
+    img: '/assets/images/categories/cs-1v1.jpg',
+    tint: 'from-purple-950/35 via-transparent to-black/85',
+  },
+  {
+    name: 'CS - 2V2',
+    tag: '2V2',
+    img: '/assets/images/categories/cs-2v2.jpg',
+    tint: 'from-indigo-900/40 via-transparent to-black/85',
+  },
+  {
+    name: 'CS - 4V4',
+    tag: '4V4',
+    img: '/assets/images/categories/cs-4v4.jpg',
+    tint: 'from-fuchsia-950/35 via-transparent to-black/85',
+  },
+  {
+    name: 'LONE WOLF - 1V1',
+    tag: '1V1',
+    img: '/assets/images/categories/lone-1v1.jpg',
+    tint: 'from-purple-950/45 via-transparent to-black/85',
+  },
+  {
+    name: 'LONE WOLF - 2V2',
+    tag: '2V2',
+    img: '/assets/images/categories/lone-2v2.jpg',
+    tint: 'from-pink-950/40 via-transparent to-black/85',
+  },
+];
 
 export const AppShowcase: React.FC = () => {
   const [showInstallModal, setShowInstallModal] = useState(false);
   return (
-    <section id="app-download" className="py-8 sm:py-12 lg:py-20 bg-void-850 relative overflow-hidden">
+    <section id="get-app" className="py-8 sm:py-12 lg:py-20 bg-void-850 relative overflow-hidden">
       <div className="absolute top-1/2 right-5 sm:right-10 -translate-y-1/2 w-[250px] sm:w-[450px] h-[250px] sm:h-[450px] bg-purple-brand/10 rounded-full blur-[90px] sm:blur-[140px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 relative z-10">
@@ -23,7 +81,7 @@ export const AppShowcase: React.FC = () => {
               </span>
             </div>
 
-            <h2 className="font-display font-black text-xl sm:text-3xl md:text-4xl lg:text-5xl uppercase tracking-tight text-void-100 leading-tight">
+            <h2 className="font-display font-black text-lg sm:text-2xl lg:text-3xl uppercase tracking-tight text-void-100 leading-tight">
               The Arena,{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-brand via-purple-bright to-purple-highlight">
                 In Your Pocket.
@@ -72,95 +130,136 @@ export const AppShowcase: React.FC = () => {
 
           {/* RIGHT COLUMN: Scaled Responsive Mobile Phone Vector Frame */}
           <div className="lg:col-span-5 flex justify-center mt-4 lg:mt-0">
-            <div className="relative w-full max-w-[210px] sm:max-w-[260px] lg:max-w-[300px] aspect-[9/18.5] bg-void-999 rounded-[32px] sm:rounded-[42px] p-2 sm:p-3 shadow-2xl border-3 sm:border-4 border-void-700 shadow-purple-sm">
+            <div className="relative w-full max-w-[240px] sm:max-w-[275px] lg:max-w-[300px] aspect-[9/18.5] bg-void-999 rounded-[32px] sm:rounded-[40px] p-2 sm:p-2.5 shadow-2xl border-3 sm:border-4 border-void-700 shadow-purple-sm">
               {/* Phone Speaker Notch */}
-              <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2 w-20 sm:w-24 h-3.5 sm:h-4 bg-void-900 rounded-full z-30 flex items-center justify-center">
-                <div className="w-2 h-2 rounded-full bg-void-999 mr-1.5" />
+              <div className="absolute top-3 sm:top-3.5 left-1/2 -translate-x-1/2 w-16 sm:w-20 h-3 sm:h-3.5 bg-void-900 rounded-full z-30 flex items-center justify-center">
+                <div className="w-1.5 h-1.5 rounded-full bg-void-999 mr-1.5" />
                 <div className="w-1 h-1 rounded-full bg-purple-brand/60" />
               </div>
 
               {/* Internal Screen Content */}
-              <div className="relative w-full h-full bg-void-900 rounded-[28px] sm:rounded-[32px] overflow-hidden border border-void-800 flex flex-col pt-6 sm:pt-8 pb-3 sm:pb-4 px-3 sm:px-4 text-void-100 select-none text-xs">
+              <div className="relative w-full h-full bg-void-950 rounded-[26px] sm:rounded-[32px] overflow-hidden border border-void-800 flex flex-col pt-6 sm:pt-7 pb-2 sm:pb-2.5 px-2 sm:px-2.5 text-void-100 select-none">
                 
-                {/* App Status Header */}
-                <div className="flex items-center justify-between pb-2 border-b border-void-800">
-                  <div className="flex items-center gap-1.5">
+                {/* Top Header Bar */}
+                <div className="flex items-center justify-between pb-1.5 border-b border-void-800/90 shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <img
                       src="/assets/images/logo/logo-mark.png"
                       alt="Void X Arena"
-                      className="h-5 w-auto object-contain shrink-0"
+                      className="h-4 w-auto object-contain shrink-0"
                     />
-                    <span className="font-display font-black text-[11px] tracking-wider">
-                      VOID <span className="text-purple-brand">X</span>
-                    </span>
+                    <div className="min-w-0 leading-none">
+                      <span className="font-display font-black text-[9px] sm:text-[10px] tracking-wider text-white block truncate">
+                        VOID <span className="text-purple-brand">X</span> ARENA
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[6.5px] sm:text-[7px] text-status-success font-display font-bold uppercase mt-0.5">
+                        <span className="w-1 h-1 rounded-full bg-status-success inline-block" />
+                        LOBBIES LIVE
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 text-[9px] text-status-success font-display font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-status-success inline-block" />
-                    LIVE
-                  </div>
-                </div>
-
-                {/* User In-App Card */}
-                <div className="mt-2.5 p-2 rounded-lg bg-void-800 border border-void-700/80 flex items-center justify-between">
-                  <div>
-                    <span className="text-[8px] text-void-400 font-display uppercase">Contender Balance</span>
-                    <p className="text-xs sm:text-sm font-display font-black text-purple-highlight">₹1,450.00</p>
-                  </div>
-                  <div className="px-1.5 py-0.2 rounded bg-purple-brand/20 border border-purple-brand/40 text-[8px] font-display font-bold text-purple-bright">
-                    TIER 1 PRO
-                  </div>
-                </div>
-
-                {/* Active Match Ticket Banner */}
-                <div className="mt-2.5 p-2.5 rounded-lg bg-gradient-to-br from-purple-brand/20 to-purple-deep/30 border border-purple-brand/50">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[8px] font-display font-black text-purple-bright uppercase">Next Fixture</span>
-                    <span className="text-[8px] font-display font-bold text-void-300">Starts in 14m</span>
-                  </div>
-                  <p className="text-[10px] sm:text-xs font-display font-black text-void-100 uppercase mt-0.5 truncate">
-                    Bermuda Squad Room #42
-                  </p>
-                  
-                  {/* Automated Room ID Credentials Box */}
-                  <div className="mt-1.5 p-1 rounded bg-void-999/80 border border-void-700 flex items-center justify-between text-[9px] font-mono">
-                    <span className="text-void-300">ROOM: <strong className="text-purple-highlight">984210</strong></span>
-                    <span className="text-void-300">PASS: <strong className="text-purple-highlight">7788</strong></span>
-                  </div>
-                </div>
-
-                {/* Live Tournaments Feed */}
-                <div className="mt-2.5 flex-1 flex flex-col gap-1.5 overflow-hidden">
-                  <span className="text-[8px] font-display font-bold uppercase text-void-300">
-                    Live Today
+                  <span className="px-2 py-0.5 rounded-full bg-purple-brand text-white text-[7px] sm:text-[7.5px] font-display font-black uppercase tracking-wider shrink-0">
+                    SIGN IN
                   </span>
-                  
-                  <div className="p-1.5 rounded bg-void-800 border border-void-700/60 flex items-center justify-between text-[9px]">
-                    <div>
-                      <p className="font-display font-bold text-void-100 truncate">Clash Squad 4v4</p>
-                      <span className="text-[8px] text-void-400">Prize: ₹1,200</span>
-                    </div>
-                    <span className="text-[8px] font-display font-bold text-purple-bright px-1 py-0.2 bg-purple-brand/15 rounded shrink-0">
-                      Join
-                    </span>
-                  </div>
+                </div>
 
-                  <div className="p-1.5 rounded bg-void-800 border border-void-700/60 flex items-center justify-between text-[9px]">
-                    <div>
-                      <p className="font-display font-bold text-void-100 truncate">1v1 Sniper Duel</p>
-                      <span className="text-[8px] text-void-400">Prize: ₹500</span>
+                {/* Featured Hero Banner Card */}
+                <div className="relative mt-2 rounded-xl overflow-hidden border border-purple-brand/50 shrink-0">
+                  <img
+                    src="/assets/images/freefire/esports.jpg"
+                    alt="Free Fire Daily Cups"
+                    className="absolute inset-0 w-full h-full object-cover opacity-55"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-void-950 via-void-950/75 to-purple-brand/20" />
+                  <div className="relative p-2 sm:p-2.5">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-purple-brand/90 text-white text-[6.5px] sm:text-[7px] font-display font-black uppercase tracking-wider">
+                      🔥 SEASON 1 REGISTRATION
+                    </span>
+                    <p className="font-display font-black text-[10px] sm:text-xs text-white uppercase tracking-tight mt-1 leading-tight">
+                      FREE FIRE DAILY CUPS
+                    </p>
+                    <p className="text-[7px] sm:text-[8px] text-void-300 leading-snug mt-0.5 line-clamp-2">
+                      Automated custom rooms, instant slot locking, and verified payouts.
+                    </p>
+                    <div className="flex items-center justify-end gap-1 mt-1">
+                      <span className="w-2.5 h-1 rounded-full bg-purple-bright" />
+                      <span className="w-1 h-1 rounded-full bg-void-600" />
+                      <span className="w-1 h-1 rounded-full bg-void-600" />
                     </div>
-                    <span className="text-[8px] font-display font-bold text-purple-bright px-1 py-0.2 bg-purple-brand/15 rounded shrink-0">
-                      Join
+                  </div>
+                </div>
+
+                {/* Category Section Header */}
+                <div className="mt-2 mb-1.5 flex items-center justify-between gap-1 shrink-0">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <Flame className="w-2.5 h-2.5 text-purple-bright shrink-0" />
+                    <span className="text-[7px] sm:text-[7.5px] font-display font-black uppercase text-void-200 truncate">
+                      SELECT TOURNAMENT CATEGORY
                     </span>
                   </div>
+                  <span className="px-1.5 py-0.5 rounded-full border border-purple-brand/50 bg-purple-brand/10 text-[6px] sm:text-[6.5px] font-display font-bold text-purple-bright uppercase shrink-0">
+                    9 OFFICIAL ARENAS
+                  </span>
+                </div>
+
+                {/* 3x3 Compact Arena Category Grid */}
+                <div className="grid grid-cols-3 gap-1 sm:gap-1.5 flex-1 min-h-0">
+                  {MOCKUP_ARENAS.map((arena) => (
+                    <div
+                      key={arena.name}
+                      className={`relative rounded-lg overflow-hidden border bg-gradient-to-br from-purple-950/80 via-void-900 to-void-950 flex flex-col justify-between p-1 ${
+                        arena.featured
+                          ? 'border-purple-brand/80 shadow-purple-sm'
+                          : 'border-void-700/80'
+                      }`}
+                    >
+                      <img
+                        src={arena.img}
+                        alt={arena.name}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = 'none';
+                        }}
+                        className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+                      />
+                      <div className={`absolute inset-0 bg-gradient-to-b ${arena.tint}`} />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+                      <div className="relative flex justify-end">
+                        <span
+                          className={`px-1 py-0.2 rounded text-[5.5px] sm:text-[6px] font-display font-black uppercase ${
+                            arena.featured
+                              ? 'bg-purple-brand text-white'
+                              : 'bg-void-900/90 text-purple-bright border border-purple-brand/30'
+                          }`}
+                        >
+                          {arena.tag}
+                        </span>
+                      </div>
+                      <span className="relative font-display font-black text-[6.5px] sm:text-[7px] text-white uppercase leading-tight truncate drop-shadow">
+                        {arena.name}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Bottom App Navigation Bar */}
-                <div className="mt-auto pt-1.5 border-t border-void-800 flex items-center justify-around text-[8px] text-void-400 font-display">
-                  <span className="text-purple-bright font-bold">Matches</span>
-                  <span>Wallet</span>
-                  <span>Results</span>
-                  <span>Profile</span>
+                <div className="mt-1.5 pt-1.5 border-t border-void-800 grid grid-cols-4 gap-1 text-[6.5px] sm:text-[7px] font-display uppercase shrink-0">
+                  <div className="flex flex-col items-center text-purple-bright font-black relative">
+                    <Swords className="w-3 h-3 mb-0.5" />
+                    <span>MATCHES</span>
+                    <span className="w-1 h-1 rounded-full bg-purple-bright mt-0.5" />
+                  </div>
+                  <div className="flex flex-col items-center text-void-400">
+                    <Wallet className="w-3 h-3 mb-0.5" />
+                    <span>WALLET</span>
+                  </div>
+                  <div className="flex flex-col items-center text-void-400">
+                    <Trophy className="w-3 h-3 mb-0.5" />
+                    <span>RESULTS</span>
+                  </div>
+                  <div className="flex flex-col items-center text-void-400">
+                    <User className="w-3 h-3 mb-0.5" />
+                    <span>PROFILE</span>
+                  </div>
                 </div>
 
               </div>
